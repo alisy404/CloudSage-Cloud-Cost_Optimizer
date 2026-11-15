@@ -23,7 +23,11 @@ from app.aws.cloudwatch import (
 from app.aws.ec2 import BotoEC2Adapter, EC2Client, FakeEC2Adapter
 from app.aws.pricing import get_instance_pricing
 from app.config import settings
-from app.terraform.diff import TerraformDiffError, generate_instance_type_diff
+from app.terraform.diff import (
+    TerraformDiffError,
+    generate_instance_type_diff,
+    update_instance_type_file,
+)
 from app.terraform.discovery import TerraformDiscoveryError, discover_ec2_resources
 from app.terraform.workflow import (
     PlanSummary,
@@ -452,6 +456,31 @@ def approve_terraform_plan(request: Request, instance_id: str) -> HTMLResponse:
     plan["status"] = "approved"
     plan["actor"] = request.headers.get("X-User", "local-user")
     return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_plan": plan["summary"], "plan_status": "approved", "plan_instance_id": instance_id})
+
+
+@app.post("/instances/{instance_id}/terraform/write", response_class=HTMLResponse)
+def write_terraform_change(request: Request, instance_id: str) -> HTMLResponse:
+    """Write only the approved instance-type change; never execute Terraform."""
+    plan = _plans.get(instance_id)
+    record = _recommendations.get(instance_id)
+    if not plan or plan["status"] != "approved" or not record:
+        return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_error": "Terraform file update requires approved plan"})
+    resource = _terraform_resource_for(instance_id)
+    if not resource or "." not in resource.address:
+        return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_error": "Terraform resource mapping is missing"})
+    recommendation = record["recommendation"]
+    current = recommendation["current_configuration"]["instance_type"]
+    proposed = recommendation["recommended_configuration"]["instance_type"]
+    try:
+        backup = update_instance_type_file(
+            terraform_file=_terraform_dir / "main.tf",
+            resource_name=resource.address.rsplit(".", 1)[1],
+            current_type=current,
+            proposed_type=proposed,
+        )
+    except TerraformDiffError as exc:
+        return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_error": str(exc)})
+    return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_success": f"main.tf updated to {proposed}. Backup created at {backup.name}. Review and run terraform plan manually."})
 
 
 @app.post("/instances/{instance_id}/terraform/apply", response_class=HTMLResponse)

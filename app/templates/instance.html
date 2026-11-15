@@ -185,11 +185,6 @@
     </div>
     {% if candidate_result and candidate_result.decision == 'candidate' and metrics %}
     <button type="button" class="button primary"
-            hx-post="/instances/{{ instance.id }}/analyze"
-            hx-target="#recommendation-result"
-            hx-swap="innerHTML"
-            hx-disabled-elt="this"
-            hx-indicator="#analyze-loading"
             data-analyze-url="/instances/{{ instance.id }}/analyze"
             id="analyze-button">
       Analyze with AI
@@ -210,15 +205,13 @@
     if (!button) return;
 
     button.addEventListener("click", () => {
-      if (window.htmx) return;
-
       const target = document.getElementById("recommendation-result");
       button.disabled = true;
       button.textContent = "Analyzing…";
 
       fetch(button.dataset.analyzeUrl, {
         method: "POST",
-        headers: {"HX-Request": "true"},
+        headers: {"HX-Request": "true", "Accept": "text/html"},
       })
         .then(async (response) => {
           const html = await response.text();

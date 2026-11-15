@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import pytest
 
-from app.terraform.diff import TerraformDiffError, generate_instance_type_diff
+from app.terraform.diff import (
+    TerraformDiffError,
+    generate_instance_type_diff,
+    update_instance_type_file,
+)
 
 
 def test_generates_exact_review_diff_for_approved_mapping() -> None:
@@ -39,3 +43,17 @@ def test_blocks_unsafe_or_ambiguous_diff(approved, resource_address, expected) -
             resource_address=resource_address,
             approved=approved,
         )
+
+
+def test_update_instance_type_file_creates_backup(tmp_path) -> None:
+    tf = tmp_path / "main.tf"
+    tf.write_text('resource "aws_instance" "cloudsage_test" {\n  instance_type = "t3.micro"\n}\n')
+    backup = update_instance_type_file(
+        terraform_file=tf,
+        resource_name="cloudsage_test",
+        current_type="t3.micro",
+        proposed_type="t3.nano",
+    )
+    assert 'instance_type = "t3.nano"' in tf.read_text()
+    assert backup.exists()
+    assert 'instance_type = "t3.micro"' in backup.read_text()
