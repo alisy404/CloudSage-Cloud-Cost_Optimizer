@@ -1,7 +1,9 @@
 # CloudSage Terraform test resource
 
 This directory contains one intentionally small EC2 test resource: an
-`aws_instance.cloudsage_test` using `t3.micro`. CloudSage reads its local
+`aws_instance.cloudsage_test` using `t3.micro`, plus the minimal dedicated
+VPC, public subnet, internet gateway, route table, and security group it needs
+to launch. CloudSage reads its local
 Terraform state with the read-only command `terraform show -json` and matches
 the state `id` to the AWS instance ID.
 

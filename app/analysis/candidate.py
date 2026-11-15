@@ -139,7 +139,7 @@ def evaluate(
             threshold=(
                 "test mode: available samples"
                 if short_window_test_mode
-                else "≥ 24 samples"
+                else "enough samples for configured period"
             ),
             passed=cpu_sufficient,
         )
@@ -148,7 +148,7 @@ def evaluate(
         return _result(
             instance_id=instance.id,
             decision=CandidateDecision.needs_more_data,
-            reason=f"Only {cpu.sample_count} CPU sample(s) — need at least 24 (1 day) for P95.",
+            reason=f"Only {cpu.sample_count} CPU sample(s) — more data is needed for P95.",
             facts=facts,
             cpu_avg_threshold=cpu_avg_threshold,
             cpu_p95_threshold=cpu_p95_threshold,

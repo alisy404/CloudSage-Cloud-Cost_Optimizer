@@ -8,5 +8,6 @@ __pycache__/
 .terraform/
 .terraform.lock.hcl
 aws
+
 aws/terraform.tfvars.example
 aws/terraform.tfvars

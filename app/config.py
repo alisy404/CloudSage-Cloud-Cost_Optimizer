@@ -13,8 +13,10 @@ class Settings(BaseSettings):
     # this setting to use the offline adapters.
     aws_mode: bool = True
 
-    # Number of days of CloudWatch history to retrieve (7 first, 30 later).
+    # Test mode: only the latest 60 minutes are queried. Set to 0 to use days.
+    cloudwatch_window_minutes: int = 60
     cloudwatch_window_days: int = 7
+    cloudwatch_period_seconds: int = 300
 
     # Deterministic analysis thresholds (Stage 4).
     # An instance is a rightsizing candidate only when ALL three are satisfied.
@@ -23,7 +25,7 @@ class Settings(BaseSettings):
     analysis_cpu_max_threshold: float = 50.0   # % — max must be below this (burst safety)
     # Testing only: permits short CloudWatch history and uses maximum as a
     # temporary P95 proxy when a real P95 cannot be calculated.
-    analysis_allow_short_window: bool = False
+    analysis_allow_short_window: bool = True
 
     llm_provider: str = ""
     llm_api_key: str = ""
