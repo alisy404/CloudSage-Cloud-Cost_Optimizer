@@ -74,7 +74,6 @@ code { color: #b9d9ff; font-family: ui-monospace, monospace; font-size: .9em; }
 .textpad-sublabel { margin-top: 18px; margin-bottom: 8px; }
 .ai-textpad p { color: #d6e8e6; line-height: 1.75; margin: 0 0 14px; min-height: 1.75em; }
 .ai-textpad p:last-child { margin-bottom: 0; }
-.typewriter-line::after { animation: caret .8s steps(1) infinite; color: #a5f3dc; content: "▌"; margin-left: 2px; }
 .workflow-message { color: #b9d9ff; margin: 12px 0 0; }
 .change-proposal { background: rgba(5, 22, 29, .6); border: 1px solid rgba(165, 243, 220, .2); border-radius: 12px; margin-top: 16px; padding: 16px; }
 .change-proposal p { margin: 10px 0; }
@@ -116,3 +115,53 @@ button:focus-visible, a:focus-visible { outline: 3px solid #ffd28a; outline-offs
   .recommendation-actions .button { width: 100%; }
   h1 { font-size: 2.55rem; }
 }
+
+/* CloudSage light SaaS theme: blush, sky, white surfaces, navy ink. */
+:root {
+  color: #1c2942;
+  background: #f8f9ff;
+  --ink: #1c2942;
+  --muted-ink: #64748b;
+  --line: #e5e8f2;
+  --surface: rgba(255, 255, 255, .84);
+  --pink: #e96b9b;
+  --blue: #5b8def;
+}
+body {
+  background: radial-gradient(circle at 8% -8%, #ffd9e9 0, transparent 31rem),
+    radial-gradient(circle at 96% 4%, #d7e8ff 0, transparent 34rem), #f8f9ff;
+  color: var(--ink);
+}
+.topbar { background: rgba(255,255,255,.72); border-bottom-color: rgba(116, 132, 170, .18); box-shadow: 0 8px 30px rgba(95, 110, 160, .06); }
+.brand { color: #c94d82; }
+.environment, .muted { color: var(--muted-ink); }
+.eyebrow { color: #bb4c7d; }
+h1, h2, h3, h4, strong { color: var(--ink); }
+.panel { background: var(--surface); border-color: rgba(143, 157, 196, .22); box-shadow: 0 20px 60px rgba(96, 113, 163, .13); backdrop-filter: blur(18px); }
+.detail-card { background: rgba(255,255,255,.78); border-color: var(--line); box-shadow: 0 8px 24px rgba(99, 115, 160, .06); }
+.detail-card span, th, .metric-title { color: #72809a; }
+th, td { border-top-color: var(--line); }
+code { color: #315caa; }
+.button { background: linear-gradient(135deg, #ed79a8, #7aa7f5); box-shadow: 0 9px 22px rgba(117, 130, 223, .2); color: #fff; }
+.button.secondary { background: #edf2ff; color: #3e5c9f; border: 1px solid #d8e2fb; }
+.badge { background: #f0edff; color: #6f5bb1; }
+.status { background: #fff1d9; color: #9b681f; }
+.status.running { background: #e4f8ef; color: #27805d; }
+.status.stopped { background: #ffe8ee; color: #b34d69; }
+.metric-card { background: linear-gradient(145deg, #fff, #f5f7ff); border-color: var(--line); }
+.metric-card.metric-unavailable { background: #fff5f7; border-color: #f4d5df; }
+.metric-card.metric-warn { background: #fff8e9; border-color: #f3dfb2; }
+.metric-value { color: #3f83dc; }
+.metric-value.warn { color: #b87921; }
+.alert-error { background: #fff0f3; border-color: #f2c8d5; color: #a84663; }
+.alert-success { background: #eaf9f2; border-color: #b9e7d0; color: #287b5a; }
+.recommendation-card { background: rgba(255,255,255,.72); border-color: var(--line); }
+.approval-placeholder { border-color: #cce4ff; background: #f5f9ff; color: #42639b; }
+.workflow-message { color: #526987; }
+.change-proposal { background: #f5f8ff; border-color: #d9e4fb; }
+.change-proposal pre { background: #edf3ff; }
+.ai-textpad { background: linear-gradient(145deg, #f6f5ff, #eef7ff); border-color: #d8ddf5; box-shadow: inset 0 1px 0 #fff; }
+.textpad-label { color: #6d61b4; }
+.ai-textpad p { color: #34445f; }
+.back-link { color: #537fd0; }
+.terraform-diff, pre { color: #304a75; }
