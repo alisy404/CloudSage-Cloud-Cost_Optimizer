@@ -17,6 +17,7 @@ h1 { font-size: clamp(2rem, 5vw, 3.6rem); line-height: 1; margin: 12px 0; }
 h2 { margin: 0 0 8px; }
 .panel { background: rgba(12, 38, 49, .78); border: 1px solid rgba(153, 235, 215, .2); border-radius: 20px; box-shadow: 0 22px 70px rgba(0,0,0,.24); overflow: hidden; }
 .panel-heading { align-items: center; display: flex; justify-content: space-between; padding: 24px; }
+.recommendation-heading { display: grid; grid-template-columns: minmax(0, 1fr) 220px; column-gap: 24px; }
 .badge, .status { border-radius: 999px; display: inline-block; font-size: .78rem; font-weight: 700; padding: 6px 10px; }
 .badge { background: #263858; color: #b7c5dd; }
 .status { background: #3a2b18; color: #ffc978; }
@@ -65,7 +66,7 @@ code { color: #b9d9ff; font-family: ui-monospace, monospace; font-size: .9em; }
   margin-bottom: 20px;
 }
 
-.recommendation-actions { align-items: center; display: flex; flex: 0 0 184px; gap: 12px; justify-content: flex-end; margin-left: auto; width: 184px; }
+.recommendation-actions { align-items: center; display: flex; flex: none; gap: 12px; justify-content: flex-end; justify-self: end; width: 220px; }
 .recommendation-actions .button { min-width: 184px; text-align: center; width: 184px; }
 .htmx-indicator { display: none; }
 .htmx-indicator.is-visible { display: inline; }
@@ -120,6 +121,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #ffd28a; outline-offs
   .hero .button { width: 100%; }
   .recommendation-actions { align-items: flex-start; flex: 0 0 auto; flex-direction: column; margin-left: 0; min-width: 0; width: 100%; }
   .recommendation-actions .button { width: 100%; }
+  .recommendation-heading { display: flex; }
   h1 { font-size: 2.55rem; }
 }
 
