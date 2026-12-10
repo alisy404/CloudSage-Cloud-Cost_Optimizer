@@ -8,7 +8,7 @@ Both implement CloudWatchClient so the rest of the app is decoupled from AWS.
 
 Metric resolution strategy
 ---------------------------
-We request data at 1-hour granularity (3600 s) for the configured window.
+We request data at five-minute granularity for the fixed 60-minute test window.
 Statistics fetched per metric: Average, Maximum, SampleCount.
 
 P95 is derived from the raw datapoints list when sample_count >= MIN_SAMPLES_FOR_P95.
@@ -30,8 +30,9 @@ from app.models import InstanceMetrics, MetricStatus, MetricSummary
 
 logger = logging.getLogger(__name__)
 
-# Minimum number of 1-hour datapoints required to report a P95 value.
-MIN_SAMPLES_FOR_P95 = 12  # 12 five-minute datapoints cover one hour
+# In the one-hour product mode, any returned five-minute datapoint is usable.
+# P95 is calculated from the available datapoints; maximum remains the burst gate.
+MIN_SAMPLES_FOR_P95 = 1
 
 # CloudWatch metric definitions: (MetricName, Namespace, Unit, field_name)
 _METRIC_DEFS: list[tuple[str, str, str, str]] = [
@@ -61,7 +62,7 @@ def _compute_summary(
     Rules
     -----
     - If datapoints is empty → status=unavailable, all aggregates None.
-    - If sample_count < MIN_SAMPLES_FOR_P95 → status=insufficient_data, p95=None.
+    - Any non-empty series reports a P95 from the available datapoints.
     - Otherwise → status=ok with all aggregates populated.
     """
     if not datapoints:

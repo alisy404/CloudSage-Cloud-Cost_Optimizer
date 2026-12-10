@@ -44,11 +44,10 @@ class TestComputeSummary:
         assert result.maximum is not None
 
     def test_insufficient_samples_returns_insufficient_data(self) -> None:
-        datapoints = [self._dp(10.0, 15.0) for _ in range(MIN_SAMPLES_FOR_P95 - 1)]
+        datapoints = []
         result = _compute_summary("CPUUtilization", "Percent", 7, datapoints, self._START, self._NOW)
-        assert result.status == MetricStatus.insufficient_data
+        assert result.status == MetricStatus.unavailable
         assert result.p95 is None
-        assert result.average is not None  # average is still present
 
     def test_p95_is_above_median(self) -> None:
         """P95 of a sorted list of 100 values must be near the high end."""
@@ -156,12 +155,12 @@ class TestBotoCloudWatchAdapterGetInstanceMetrics:
         assert result.cpu.status == MetricStatus.unavailable
         assert result.network_in.status == MetricStatus.unavailable
 
-    def test_insufficient_samples_marked_correctly(self, boto_cw_adapter: BotoCloudWatchAdapter) -> None:
+    def test_empty_samples_mark_metric_unavailable(self, boto_cw_adapter: BotoCloudWatchAdapter) -> None:
         boto_cw_adapter._client.get_metric_statistics.return_value = {
             "Datapoints": _make_datapoints(MIN_SAMPLES_FOR_P95 - 1)
         }
         result = boto_cw_adapter.get_instance_metrics("i-abc")
-        assert result.cpu.status == MetricStatus.insufficient_data
+        assert result.cpu.status == MetricStatus.unavailable
         assert result.cpu.p95 is None
 
     def test_client_error_raises_runtime_error(self, boto_cw_adapter: BotoCloudWatchAdapter) -> None:

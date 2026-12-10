@@ -43,7 +43,7 @@
       <p class="muted">{% if window_minutes %}last {{ window_minutes }} minutes{% else %}{{ window_days }}-day window{% endif %}{% if metrics %} · fetched {{ metrics.fetched_at.strftime("%Y-%m-%d %H:%M UTC") }}{% endif %}</p>
     </div>
     {% if metrics %}
-    <span class="badge">{{ window_days }}d</span>
+    <span class="badge">{% if window_minutes %}60m / 5m samples{% else %}{{ window_days }}d{% endif %}</span>
     {% endif %}
   </div>
 
@@ -67,9 +67,6 @@
       {% if m.status == 'unavailable' %}
         <div class="metric-value unavail">Unavailable</div>
         <div class="metric-sub">No data returned by CloudWatch</div>
-      {% elif m.status == 'insufficient_data' %}
-        <div class="metric-value warn">{{ "%.1f"|format(m.average) if m.average is not none else "—" }}{{ suffix }}</div>
-        <div class="metric-sub">⚠ Insufficient data for P95 ({{ m.sample_count }} samples)</div>
       {% else %}
         <div class="metric-value">{{ "%.1f"|format(m.average) if m.average is not none else "—" }}{{ suffix }}</div>
         <div class="metric-sub">avg · P95 {{ "%.1f"|format(m.p95) if m.p95 is not none else "—" }}{{ suffix }} · max {{ "%.1f"|format(m.maximum) if m.maximum is not none else "—" }}{{ suffix }}</div>
@@ -103,7 +100,7 @@
           <td>{{ m.sample_count }}</td>
           <td>
             {% if m.status == 'ok' %}<span class="status running">ok</span>
-            {% elif m.status == 'insufficient_data' %}<span class="status">low data</span>
+            {% elif m.status == 'insufficient_data' %}<span class="status running">available</span>
             {% else %}<span class="status stopped">unavailable</span>{% endif %}
           </td>
         </tr>
