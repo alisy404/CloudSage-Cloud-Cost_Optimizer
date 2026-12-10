@@ -41,6 +41,11 @@
 
   <div class="ai-textpad" aria-label="AI explanation">
     <div class="textpad-label">What CloudSage found</div>
+    {% if recommendation.decision == 'recommend' and recommendation.recommended_configuration.instance_type %}
+      <p data-typewriter><strong>Recommended resource change:</strong> EC2 instance <code>{{ instance_id }}</code> should change from <code>{{ recommendation.current_configuration.instance_type }}</code> to <code>{{ recommendation.recommended_configuration.instance_type }}</code>. This is a proposal only; no AWS resource or file has been changed.</p>
+    {% else %}
+      <p data-typewriter><strong>Resource decision:</strong> No safe resize change is proposed for EC2 instance <code>{{ instance_id }}</code>.</p>
+    {% endif %}
     {% if recommendation.reasoning %}
       {% for item in recommendation.reasoning %}<p data-typewriter>{{ item }}</p>{% endfor %}
     {% else %}
@@ -70,9 +75,16 @@
   {% else %}
   <div class="approval-placeholder">
     <strong>Workflow status:</strong> {{ workflow_status|title }} by {{ workflow_actor }} at {{ workflow_decided_at }}.
-    {% if workflow_status == 'rejected' %} Terraform changes are blocked.{% endif %}
+    {% if workflow_status == 'rejected' %}
+      <p class="workflow-message">No code or AWS change was made. Terraform changes are blocked for this recommendation.</p>
+    {% endif %}
     {% if workflow_status == 'approved' and recommendation.recommended_configuration.instance_type %}
-    <div style="margin-top:12px">
+    <div class="change-proposal">
+      <strong>Approved change proposal</strong>
+      <p>In the mapped Terraform resource, CloudSage can change:</p>
+      <pre><code>instance_type = "{{ recommendation.current_configuration.instance_type }}"
+→ instance_type = "{{ recommendation.recommended_configuration.instance_type }}"</code></pre>
+      <p class="muted">This is still a review step. No file is modified until you generate and approve the Terraform plan.</p>
       <button class="button secondary" hx-post="/instances/{{ instance_id }}/terraform/diff" hx-target="#terraform-diff" hx-swap="innerHTML">Generate Terraform diff</button>
     </div>
     <div id="terraform-diff" style="margin-top:16px"></div>
