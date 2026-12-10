@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -54,6 +55,32 @@ _terraform_mappings = {
     "i-0123456789abcdef0": "aws_instance.api_server",
 }
 _terraform_dir = Path(__file__).parent.parent / "aws"
+# Keep the route constrained while allowing the readable fake IDs used by
+# offline tests and local UI development.
+_INSTANCE_ID_RE = re.compile(r"^i-[A-Za-z0-9-]{1,40}$")
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Add browser hardening headers without changing the read-only workflow."""
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; script-src 'self' https://unpkg.com; "
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+        "connect-src 'self'; frame-ancestors 'none'"
+    )
+    if settings.app_env.lower() == "production":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    return response
+
+
+def _validate_instance_id(instance_id: str) -> None:
+    if not _INSTANCE_ID_RE.fullmatch(instance_id):
+        raise HTTPException(status_code=400, detail="Invalid EC2 instance ID")
 
 
 # ---------------------------------------------------------------------------
@@ -173,6 +200,7 @@ def instance_list(request: Request) -> HTMLResponse:
 
 @app.get("/instances/{instance_id}", response_class=HTMLResponse)
 def instance_detail(request: Request, instance_id: str) -> HTMLResponse:
+    _validate_instance_id(instance_id)
     ec2 = _get_ec2_client()
     cw = _get_cloudwatch_client()
 
@@ -231,6 +259,7 @@ def instance_detail(request: Request, instance_id: str) -> HTMLResponse:
 @app.post("/instances/{instance_id}/analyze", response_class=HTMLResponse)
 def analyze_instance(request: Request, instance_id: str) -> HTMLResponse:
     """Run Stage 6 AI analysis and return the recommendation UI partial."""
+    _validate_instance_id(instance_id)
     ec2 = _get_ec2_client()
     cw = _get_cloudwatch_client()
 
@@ -339,6 +368,7 @@ def analyze_instance(request: Request, instance_id: str) -> HTMLResponse:
 
 
 def _update_recommendation(request: Request, instance_id: str, status: str) -> HTMLResponse:
+    _validate_instance_id(instance_id)
     record = _recommendations.get(instance_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Recommendation not found; analyze the instance first")
@@ -389,6 +419,7 @@ def reject_recommendation(request: Request, instance_id: str) -> HTMLResponse:
 @app.post("/instances/{instance_id}/terraform/diff", response_class=HTMLResponse)
 def terraform_diff(request: Request, instance_id: str) -> HTMLResponse:
     """Return a review-only Terraform diff for an approved recommendation."""
+    _validate_instance_id(instance_id)
     record = _recommendations.get(instance_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Recommendation not found; analyze the instance first")
@@ -418,6 +449,7 @@ def terraform_diff(request: Request, instance_id: str) -> HTMLResponse:
 
 @app.post("/instances/{instance_id}/terraform/plan", response_class=HTMLResponse)
 def terraform_plan(request: Request, instance_id: str) -> HTMLResponse:
+    _validate_instance_id(instance_id)
     record = _recommendations.get(instance_id)
     if not record or record["status"] != "approved":
         return templates.TemplateResponse(
@@ -448,6 +480,7 @@ def terraform_plan(request: Request, instance_id: str) -> HTMLResponse:
 
 @app.post("/instances/{instance_id}/terraform/plan/approve", response_class=HTMLResponse)
 def approve_terraform_plan(request: Request, instance_id: str) -> HTMLResponse:
+    _validate_instance_id(instance_id)
     plan = _plans.get(instance_id)
     if not plan:
         raise HTTPException(status_code=404, detail="Terraform plan not found")
@@ -461,6 +494,7 @@ def approve_terraform_plan(request: Request, instance_id: str) -> HTMLResponse:
 @app.post("/instances/{instance_id}/terraform/write", response_class=HTMLResponse)
 def write_terraform_change(request: Request, instance_id: str) -> HTMLResponse:
     """Write only the approved instance-type change; never execute Terraform."""
+    _validate_instance_id(instance_id)
     plan = _plans.get(instance_id)
     record = _recommendations.get(instance_id)
     if not plan or plan["status"] != "approved" or not record:
@@ -485,6 +519,7 @@ def write_terraform_change(request: Request, instance_id: str) -> HTMLResponse:
 
 @app.post("/instances/{instance_id}/terraform/apply", response_class=HTMLResponse)
 def apply_terraform_plan(request: Request, instance_id: str) -> HTMLResponse:
+    _validate_instance_id(instance_id)
     plan = _plans.get(instance_id)
     try:
         if not plan or plan["status"] != "approved":
