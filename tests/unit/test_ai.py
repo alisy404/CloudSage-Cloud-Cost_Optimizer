@@ -21,6 +21,26 @@ def test_fenced_json_is_unwrapped() -> None:
     assert _extract_json("```json\n{\"ok\": true}\n```") == '{"ok": true}'
 
 
+def test_model_numeric_configuration_metadata_is_ignored() -> None:
+    from app.ai.provider import _normalize_model_shape
+
+    normalized = _normalize_model_shape(
+        {
+            "decision": "recommend",
+            "recommended_configuration": {
+                "instance_type": "t3.nano",
+                "vcpu": 2,
+                "memory_gib": 0.5,
+                "monthly_cost_usd": 3.8,
+            },
+            "risk": "medium",
+            "confidence": 0.75,
+        }
+    )
+
+    assert normalized["recommended_configuration"] == {"instance_type": "t3.nano"}
+
+
 def _candidate(instance: EC2Instance, metrics) -> object:
     return evaluate(instance, metrics, 10.0, 25.0, 50.0)
 

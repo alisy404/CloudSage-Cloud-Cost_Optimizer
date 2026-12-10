@@ -182,7 +182,14 @@ def _normalize_model_shape(payload: dict[str, Any]) -> dict[str, Any]:
         normalized["current_configuration"] = {}
 
     proposed = normalized.get("recommended_configuration")
-    normalized["recommended_configuration"] = proposed if isinstance(proposed, dict) else {}
+    # Providers often add useful numeric metadata such as vCPU, memory, or
+    # monthly cost. The application contract only authorizes the validated
+    # instance type; discard unrelated fields before Pydantic validation.
+    normalized["recommended_configuration"] = (
+        {"instance_type": proposed.get("instance_type", "")}
+        if isinstance(proposed, dict)
+        else {}
+    )
 
     for field in ("reasoning", "concerns", "required_validation"):
         value = normalized.get(field, [])

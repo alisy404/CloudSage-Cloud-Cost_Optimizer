@@ -39,33 +39,24 @@
     </div>
   </div>
 
-  {% if recommendation.reasoning %}
-  <h4>Reasoning</h4>
-  <ul>
-    {% for item in recommendation.reasoning %}<li>{{ item }}</li>{% endfor %}
-  </ul>
-  {% endif %}
-
-  {% if recommendation.evidence %}
-  <h4>Evidence</h4>
-  <ul>
-    {% for item in recommendation.evidence %}<li><strong>{{ item.source }}:</strong> {{ item.statement }}</li>{% endfor %}
-  </ul>
-  {% endif %}
-
-  {% if recommendation.concerns %}
-  <h4>Concerns</h4>
-  <ul class="muted">
-    {% for item in recommendation.concerns %}<li>{{ item }}</li>{% endfor %}
-  </ul>
-  {% endif %}
-
-  {% if recommendation.required_validation %}
-  <h4>Required validation</h4>
-  <ul>
-    {% for item in recommendation.required_validation %}<li>{{ item }}</li>{% endfor %}
-  </ul>
-  {% endif %}
+  <div class="ai-textpad" aria-label="AI explanation">
+    <div class="textpad-label">What CloudSage found</div>
+    {% if recommendation.reasoning %}
+      {% for item in recommendation.reasoning %}<p data-typewriter>{{ item }}</p>{% endfor %}
+    {% else %}
+      <p data-typewriter>No additional reasoning was returned.</p>
+    {% endif %}
+    {% if recommendation.evidence %}
+      {% for item in recommendation.evidence %}<p data-typewriter><strong>{{ item.source|title }}:</strong> {{ item.statement }}</p>{% endfor %}
+    {% endif %}
+    {% if recommendation.concerns %}
+      {% for item in recommendation.concerns %}<p data-typewriter><strong>Concern:</strong> {{ item }}</p>{% endfor %}
+    {% endif %}
+    {% if recommendation.required_validation %}
+      <div class="textpad-label textpad-sublabel">Required validation</div>
+      {% for item in recommendation.required_validation %}<p data-typewriter><strong>Before changing anything:</strong> {{ item }}</p>{% endfor %}
+    {% endif %}
+  </div>
 
   {% if recommendation.decision == 'recommend' %}
   {% if workflow_status == 'pending' %}
