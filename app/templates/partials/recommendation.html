@@ -76,15 +76,20 @@
   <div class="approval-placeholder">
     <strong>Workflow status:</strong> {{ workflow_status|title }} by {{ workflow_actor }} at {{ workflow_decided_at }}.
     {% if workflow_status == 'rejected' %}
-      <p class="workflow-message">No code or AWS change was made. Terraform changes are blocked for this recommendation.</p>
+      <div class="workflow-codepad workflow-rejected" aria-live="polite">
+        <p class="textpad-label">Decision recorded</p>
+        <p data-typewriter>NO CHANGES MADE. The recommendation was rejected by {{ workflow_actor }}. No AWS resource was changed, no Terraform file was changed, and Terraform changes are blocked.</p>
+      </div>
     {% endif %}
     {% if workflow_status == 'approved' and recommendation.recommended_configuration.instance_type %}
     <div class="change-proposal">
       <strong>Approved change proposal</strong>
-      <p>In the mapped Terraform resource, CloudSage can change:</p>
-      <pre><code>instance_type = "{{ recommendation.current_configuration.instance_type }}"
-→ instance_type = "{{ recommendation.recommended_configuration.instance_type }}"</code></pre>
-      <p class="muted">This is still a review step. No file is modified until you generate and approve the Terraform plan.</p>
+      <div class="workflow-codepad" aria-live="polite">
+        <p class="textpad-label">VS Code style proposed change</p>
+        <p class="diff-line diff-remove" data-typewriter>- instance_type = "{{ recommendation.current_configuration.instance_type }}"</p>
+        <p class="diff-line diff-add" data-typewriter>+ instance_type = "{{ recommendation.recommended_configuration.instance_type }}"</p>
+        <p data-typewriter>No file has been modified yet. Generate and review the Terraform diff before any file update.</p>
+      </div>
       <button class="button secondary" hx-post="/instances/{{ instance_id }}/terraform/diff" hx-target="#terraform-diff" hx-swap="innerHTML">Generate Terraform diff</button>
     </div>
     <div id="terraform-diff" style="margin-top:16px"></div>
