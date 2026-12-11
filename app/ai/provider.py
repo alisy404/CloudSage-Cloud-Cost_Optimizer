@@ -173,6 +173,18 @@ def _extract_json(content: str) -> str:
 def _normalize_model_shape(payload: dict[str, Any]) -> dict[str, Any]:
     """Normalize common lightweight-model shape drift before schema validation."""
     normalized = dict(payload)
+    decision = normalized.get("decision")
+    if isinstance(decision, str):
+        # Nemotron may describe a positive rightsizing decision as
+        # "rightsize" or "resize". Map only known aliases to the strict
+        # application decision enum; unknown values still fail closed.
+        normalized["decision"] = {
+            "rightsize": "recommend",
+            "right_size": "recommend",
+            "resize": "recommend",
+            "recommendation": "recommend",
+            "no_change": "reject",
+        }.get(decision.strip().lower(), decision.strip().lower())
     current = normalized.get("current_configuration")
     if isinstance(current, dict):
         normalized["current_configuration"] = {

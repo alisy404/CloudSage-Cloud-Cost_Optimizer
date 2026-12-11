@@ -51,6 +51,16 @@ def test_model_percentage_confidence_is_normalized() -> None:
     assert normalized["confidence"] == 0.9
 
 
+def test_model_rightsize_decision_alias_is_normalized() -> None:
+    from app.ai.provider import _normalize_model_shape
+
+    normalized = _normalize_model_shape(
+        {"decision": "rightsize", "risk": "medium", "confidence": 0.9}
+    )
+
+    assert normalized["decision"] == "recommend"
+
+
 def _candidate(instance: EC2Instance, metrics) -> object:
     return evaluate(instance, metrics, 10.0, 25.0, 50.0)
 
