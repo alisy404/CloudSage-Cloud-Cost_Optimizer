@@ -67,9 +67,15 @@
   {% if workflow_status == 'pending' %}
   <div class="approval-placeholder">
     <strong>Recommendation workflow status:</strong> Pending human decision.
+    <div class="workflow-codepad" aria-label="Proposed Terraform change">
+      <p class="textpad-label">Proposed local file change</p>
+      <p class="diff-line diff-remove">- instance_type = "{{ recommendation.current_configuration.instance_type }}"</p>
+      <p class="diff-line diff-add">+ instance_type = "{{ recommendation.recommended_configuration.instance_type }}"</p>
+      <p class="muted">Approve to continue to the Terraform review workflow. No file is changed yet.</p>
+    </div>
     <div style="margin-top:12px;display:flex;gap:10px">
-      <button class="button primary" hx-post="/instances/{{ instance_id }}/recommendation/approve" hx-target="#recommendation-result" hx-swap="innerHTML">Approve recommendation</button>
-      <button class="button secondary" hx-post="/instances/{{ instance_id }}/recommendation/reject" hx-target="#recommendation-result" hx-swap="innerHTML">Reject recommendation</button>
+      <button class="button primary workflow-action" data-workflow-url="/instances/{{ instance_id }}/recommendation/approve">Approve recommendation</button>
+      <button class="button secondary workflow-action" data-workflow-url="/instances/{{ instance_id }}/recommendation/reject">Reject recommendation</button>
     </div>
   </div>
   {% else %}
@@ -84,11 +90,13 @@
     {% if workflow_status == 'approved' and recommendation.recommended_configuration.instance_type %}
     <div class="change-proposal">
       <strong>Approved change proposal</strong>
+      {% if file_change %}<p class="alert-success">{{ file_change }}</p>{% endif %}
+      {% if file_change_error %}<p class="alert-error">{{ file_change_error }}</p>{% endif %}
       <div class="workflow-codepad" aria-live="polite">
         <p class="textpad-label">VS Code style proposed change</p>
         <p class="diff-line diff-remove" data-typewriter>- instance_type = "{{ recommendation.current_configuration.instance_type }}"</p>
         <p class="diff-line diff-add" data-typewriter>+ instance_type = "{{ recommendation.recommended_configuration.instance_type }}"</p>
-        <p data-typewriter>No file has been modified yet. Generate and review the Terraform diff before any file update.</p>
+        <p data-typewriter>{% if file_change %}The local file change is complete. Review the backup and run terraform fmt, validate, and plan manually before applying.{% else %}No file has been modified because the exact Terraform mapping or current instance type could not be verified.{% endif %}</p>
       </div>
       <button class="button secondary" hx-post="/instances/{{ instance_id }}/terraform/diff" hx-target="#terraform-diff" hx-swap="innerHTML">Generate Terraform diff</button>
     </div>

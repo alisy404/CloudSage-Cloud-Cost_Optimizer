@@ -391,6 +391,28 @@ def _update_recommendation(request: Request, instance_id: str, status: str) -> H
     record["status"] = status
     record["actor"] = actor
     record["decided_at"] = datetime.now(UTC).isoformat()
+    file_change: str | None = None
+    file_change_error: str | None = None
+    if status == "approved":
+        try:
+            resource = _terraform_resource_for(instance_id)
+            if not resource or "." not in resource.address:
+                raise TerraformDiffError("Terraform resource mapping is missing or ambiguous")
+            recommendation = record["recommendation"]
+            current = recommendation["current_configuration"]["instance_type"]
+            proposed = recommendation["recommended_configuration"]["instance_type"]
+            backup = update_instance_type_file(
+                terraform_file=_terraform_dir / "main.tf",
+                resource_name=resource.address.rsplit(".", 1)[1],
+                current_type=current,
+                proposed_type=proposed,
+            )
+            file_change = (
+                f"main.tf updated: instance_type {current} -> {proposed}. "
+                f"Backup created at {backup.name}. Review the file before running Terraform."
+            )
+        except (TerraformDiffError, OSError) as exc:
+            file_change_error = f"Approval recorded, but the local Terraform file was not changed: {exc}"
     return templates.TemplateResponse(
         request=request,
         name="partials/recommendation.html",
@@ -402,6 +424,8 @@ def _update_recommendation(request: Request, instance_id: str, status: str) -> H
             "workflow_actor": record["actor"],
             "workflow_decided_at": record["decided_at"],
             "instance_id": instance_id,
+            "file_change": file_change,
+            "file_change_error": file_change_error,
         },
     )
 

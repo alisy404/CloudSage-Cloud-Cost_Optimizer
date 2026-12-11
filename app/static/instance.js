@@ -35,6 +35,7 @@
         if (!response.ok) throw new Error(`Analysis request failed (${response.status})`);
         target.innerHTML = html;
         typeParagraphs(target);
+        bindWorkflowActions();
       } catch (error) {
         target.innerHTML = "";
         const alert = document.createElement("div");
@@ -50,9 +51,48 @@
     });
   };
 
-  document.addEventListener("DOMContentLoaded", bindAnalyze);
+  const bindWorkflowActions = () => {
+    document.querySelectorAll(".workflow-action").forEach((button) => {
+      if (button.dataset.bound === "true") return;
+      button.dataset.bound = "true";
+      button.addEventListener("click", async () => {
+        const target = document.getElementById("recommendation-result");
+        const original = button.textContent;
+        document.querySelectorAll(".workflow-action").forEach((item) => {
+          item.disabled = true;
+        });
+        button.textContent = "Saving…";
+        try {
+          const response = await fetch(button.dataset.workflowUrl, {
+            method: "POST",
+            headers: {"Accept": "text/html", "X-User": "local-user"},
+          });
+          const html = await response.text();
+          if (!response.ok) throw new Error(`Workflow request failed (${response.status})`);
+          target.innerHTML = html;
+          typeParagraphs(target);
+          bindWorkflowActions();
+        } catch (error) {
+          const alert = document.createElement("div");
+          alert.className = "alert-error";
+          alert.textContent = `Workflow update failed: ${error.message}`;
+          target.prepend(alert);
+          document.querySelectorAll(".workflow-action").forEach((item) => {
+            item.disabled = false;
+          });
+          button.textContent = original;
+        }
+      });
+    });
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    bindAnalyze();
+    bindWorkflowActions();
+  });
   document.addEventListener("htmx:afterSwap", (event) => {
     bindAnalyze();
+    bindWorkflowActions();
     typeParagraphs(event.target);
   });
 })();
