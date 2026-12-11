@@ -208,7 +208,18 @@ def _normalize_model_shape(payload: dict[str, Any]) -> dict[str, Any]:
     normalized["risk"] = risk.lower() if isinstance(risk, str) and risk.lower() in {"low", "medium", "high"} else "medium"
 
     confidence = normalized.get("confidence")
+    if isinstance(confidence, str):
+        try:
+            confidence = float(confidence)
+        except ValueError:
+            confidence = None
+    # Some providers express confidence as a percentage (90) while the
+    # application contract uses a probability (0.90).
+    if isinstance(confidence, (int, float)) and confidence > 1:
+        confidence = confidence / 100
     if not isinstance(confidence, (int, float)):
         normalized["confidence"] = 0.5
+    else:
+        normalized["confidence"] = max(0.0, min(float(confidence), 1.0))
     return normalized
 
