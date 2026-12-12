@@ -33,8 +33,9 @@ from app.terraform.discovery import TerraformDiscoveryError, discover_ec2_resour
 from app.terraform.workflow import (
     PlanSummary,
     TerraformWorkflowError,
+    apply_saved_plan,
+    create_saved_plan,
     require_apply_enabled,
-    validate_plan,
 )
 
 app = FastAPI(title="CloudSage", version="0.3.0")
@@ -138,6 +139,7 @@ def _base_context() -> dict:
     return {
         "settings_aws_mode": settings.aws_mode,
         "settings_region": settings.aws_region,
+        "terraform_apply_enabled": settings.terraform_apply_enabled,
     }
 
 
@@ -462,7 +464,7 @@ def terraform_diff(request: Request, instance_id: str) -> HTMLResponse:
         return templates.TemplateResponse(
             request=request,
             name="partials/terraform_diff.html",
-            context={"terraform_error": str(exc)},
+            context={"terraform_error": str(exc), "terraform_apply_enabled": settings.terraform_apply_enabled},
         )
     return templates.TemplateResponse(
         request=request,
@@ -486,9 +488,12 @@ def terraform_plan(request: Request, instance_id: str) -> HTMLResponse:
     try:
         if not address:
             raise TerraformWorkflowError("Terraform mapping is missing or ambiguous")
-        summary = PlanSummary(add=0, change=1, destroy=0, resource_addresses=(address,))
-        validate_plan(summary, address)
-        _plans[instance_id] = {"status": "pending", "actor": None, "summary": summary}
+        plan_path = _terraform_dir / f"cloudsage-{instance_id}.tfplan"
+        if settings.aws_mode:
+            summary = create_saved_plan(_terraform_dir, plan_path, address)
+        else:
+            summary = PlanSummary(add=0, change=1, destroy=0, resource_addresses=(address,))
+        _plans[instance_id] = {"status": "pending", "actor": None, "summary": summary, "path": plan_path}
     except TerraformWorkflowError as exc:
         return templates.TemplateResponse(
             request=request,
@@ -498,7 +503,7 @@ def terraform_plan(request: Request, instance_id: str) -> HTMLResponse:
     return templates.TemplateResponse(
         request=request,
         name="partials/terraform_diff.html",
-        context={"terraform_plan": summary, "plan_status": "pending", "plan_instance_id": instance_id},
+        context={"terraform_plan": summary, "plan_status": "pending", "plan_instance_id": instance_id, "terraform_apply_enabled": settings.terraform_apply_enabled},
     )
 
 
@@ -509,10 +514,10 @@ def approve_terraform_plan(request: Request, instance_id: str) -> HTMLResponse:
     if not plan:
         raise HTTPException(status_code=404, detail="Terraform plan not found")
     if plan["status"] != "pending":
-        return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_error": "Terraform plan is already decided"})
+        return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_error": "Terraform plan is already decided", "terraform_apply_enabled": settings.terraform_apply_enabled})
     plan["status"] = "approved"
     plan["actor"] = request.headers.get("X-User", "local-user")
-    return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_plan": plan["summary"], "plan_status": "approved", "plan_instance_id": instance_id})
+    return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_plan": plan["summary"], "plan_status": "approved", "plan_instance_id": instance_id, "terraform_apply_enabled": settings.terraform_apply_enabled})
 
 
 @app.post("/instances/{instance_id}/terraform/write", response_class=HTMLResponse)
@@ -549,6 +554,12 @@ def apply_terraform_plan(request: Request, instance_id: str) -> HTMLResponse:
         if not plan or plan["status"] != "approved":
             raise TerraformWorkflowError("Terraform apply requires plan approval")
         require_apply_enabled(settings.terraform_apply_enabled)
+        output = apply_saved_plan(_terraform_dir, plan["path"])
+        plan["status"] = "applied"
     except TerraformWorkflowError as exc:
         return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_error": str(exc)})
-    raise HTTPException(status_code=501, detail="Terraform apply executor is not implemented")
+    return templates.TemplateResponse(
+        request=request,
+        name="partials/terraform_diff.html",
+        context={"terraform_success": f"Saved Terraform plan applied successfully. {output}"},
+    )

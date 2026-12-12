@@ -18,8 +18,13 @@
   {% else %}
   <p><strong>Plan approved.</strong></p>
   <button class="button primary" hx-post="/instances/{{ plan_instance_id }}/terraform/write" hx-target="#terraform-diff" hx-swap="innerHTML">Update main.tf (create backup)</button>
+  {% if terraform_apply_enabled %}
+  <button class="button primary" hx-post="/instances/{{ plan_instance_id }}/terraform/apply" hx-target="#terraform-diff" hx-swap="innerHTML">Apply approved Terraform plan</button>
+  <p class="muted" style="margin-top:8px">This applies only the saved plan after both approvals.</p>
+  {% else %}
   <button class="button secondary" disabled title="Terraform apply is disabled by safety policy">Apply Terraform plan (disabled)</button>
-  <p class="muted" style="margin-top:8px">This updates only the local Terraform file. Run terraform plan and apply separately after reviewing it.</p>
+  <p class="muted" style="margin-top:8px">Enable TERRAFORM_APPLY_ENABLED only for a reviewed disposable environment.</p>
+  {% endif %}
   {% endif %}
 </div>
 {% endif %}

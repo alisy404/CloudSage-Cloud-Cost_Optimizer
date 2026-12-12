@@ -12,6 +12,7 @@ def _force_fake_mode(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "aws_mode", False)
     monkeypatch.setattr(settings, "aws_region", "us-east-1")
     monkeypatch.setattr(settings, "llm_provider", "fake")
+    monkeypatch.setattr(settings, "terraform_apply_enabled", False)
     _recommendations.clear()
     _plans.clear()
 
