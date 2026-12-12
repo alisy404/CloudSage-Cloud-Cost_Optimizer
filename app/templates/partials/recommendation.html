@@ -98,7 +98,7 @@
         <p class="diff-line diff-add" data-typewriter>+ instance_type = "{{ recommendation.recommended_configuration.instance_type }}"</p>
         <p data-typewriter>{% if file_change %}The local file change is complete. Review the backup and run terraform fmt, validate, and plan manually before applying.{% else %}No file has been modified because the exact Terraform mapping or current instance type could not be verified.{% endif %}</p>
       </div>
-      <button class="button secondary" hx-post="/instances/{{ instance_id }}/terraform/diff" hx-target="#terraform-diff" hx-swap="innerHTML">Generate Terraform diff</button>
+      <button class="button secondary terraform-action" data-terraform-url="/instances/{{ instance_id }}/terraform/plan">Plan this change</button>
     </div>
     <div id="terraform-diff" style="margin-top:16px"></div>
     {% endif %}

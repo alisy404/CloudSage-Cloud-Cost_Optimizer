@@ -17,6 +17,7 @@ class PlanSummary:
     change: int
     destroy: int
     resource_addresses: tuple[str, ...]
+    output: str = ""
 
 
 class TerraformCommandError(TerraformWorkflowError):
@@ -53,7 +54,13 @@ def create_saved_plan(terraform_dir: Path, plan_path: Path, intended_address: st
     validate_plan(summary, intended_address)
     if set(actions) - {"update"}:
         raise TerraformWorkflowError("Terraform plan contains non-update actions")
-    return summary
+    return PlanSummary(
+        add=summary.add,
+        change=summary.change,
+        destroy=summary.destroy,
+        resource_addresses=summary.resource_addresses,
+        output=f"terraform fmt -check\nterraform validate\nterraform plan\n{_safe_output(result)}\n\nterraform show -json validated successfully",
+    )
 
 
 def apply_saved_plan(terraform_dir: Path, plan_path: Path) -> str:

@@ -492,7 +492,13 @@ def terraform_plan(request: Request, instance_id: str) -> HTMLResponse:
         if settings.aws_mode:
             summary = create_saved_plan(_terraform_dir, plan_path, address)
         else:
-            summary = PlanSummary(add=0, change=1, destroy=0, resource_addresses=(address,))
+            summary = PlanSummary(
+                add=0,
+                change=1,
+                destroy=0,
+                resource_addresses=(address,),
+                output="Offline test plan: 0 to add, 1 to change, 0 to destroy.",
+            )
         _plans[instance_id] = {"status": "pending", "actor": None, "summary": summary, "path": plan_path}
     except TerraformWorkflowError as exc:
         return templates.TemplateResponse(
@@ -562,4 +568,17 @@ def apply_terraform_plan(request: Request, instance_id: str) -> HTMLResponse:
         request=request,
         name="partials/terraform_diff.html",
         context={"terraform_success": f"Saved Terraform plan applied successfully. {output}"},
+    )
+
+
+@app.post("/instances/{instance_id}/terraform/plan/abort", response_class=HTMLResponse)
+def abort_terraform_plan(request: Request, instance_id: str) -> HTMLResponse:
+    _validate_instance_id(instance_id)
+    plan = _plans.get(instance_id)
+    if plan and plan["status"] == "pending":
+        plan["status"] = "aborted"
+    return templates.TemplateResponse(
+        request=request,
+        name="partials/terraform_diff.html",
+        context={"terraform_success": "Apply aborted. No AWS changes were made."},
     )

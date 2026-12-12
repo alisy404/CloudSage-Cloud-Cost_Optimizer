@@ -92,6 +92,10 @@ code { color: #b9d9ff; font-family: ui-monospace, monospace; font-size: .9em; }
 .workflow-codepad .diff-add { color: #83e3b4; }
 .workflow-rejected { background: #fff1f5; border-color: #f3c8d8; color: #9d4762; }
 .workflow-rejected .textpad-label { color: #b34d69; }
+.terraform-action-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.apply-confirmation { background: #fff8e8; border: 1px solid #f1d48d; border-radius: 10px; margin-top: 14px; padding: 14px; }
+.apply-confirmation .button { margin-right: 8px; }
+.terraform-output { background: #111827; border: 1px solid #334a70; border-radius: 10px; color: #dbe8ff; max-height: 190px; overflow: auto; padding: 16px; white-space: pre-wrap; }
 @keyframes caret { 50% { opacity: 0; } }
 
 .recommendation-card h3,

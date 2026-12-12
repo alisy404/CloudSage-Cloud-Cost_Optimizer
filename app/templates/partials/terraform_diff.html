@@ -7,17 +7,28 @@
   <h4>Review-only Terraform diff</h4>
   <p class="muted">{{ terraform_diff.resource_address }} · no files changed · no apply executed</p>
   <pre style="overflow:auto;padding:16px;background:#0c1322;border-radius:8px"><code>{{ terraform_diff.unified_diff }}</code></pre>
-  <button class="button secondary" hx-post="/instances/{{ terraform_diff.instance_id }}/terraform/plan" hx-target="#terraform-diff" hx-swap="innerHTML">Generate and validate plan</button>
+  <button class="button secondary terraform-action" data-terraform-url="/instances/{{ terraform_diff.instance_id }}/terraform/plan">Plan this change</button>
 </div>
 {% elif terraform_plan %}
 <div class="recommendation-card">
   <h4>Terraform plan safety summary</h4>
   <p>add={{ terraform_plan.add }}, change={{ terraform_plan.change }}, destroy={{ terraform_plan.destroy }}</p>
+  {% if terraform_plan.output %}
+  <pre class="terraform-output" aria-label="Terraform plan output"><code>{{ terraform_plan.output }}</code></pre>
+  {% endif %}
   {% if plan_status == 'pending' %}
-  <button class="button primary" hx-post="/instances/{{ plan_instance_id }}/terraform/plan/approve" hx-target="#terraform-diff" hx-swap="innerHTML">Approve Terraform plan</button>
+  <div class="terraform-action-row">
+    <button class="button secondary terraform-action" data-terraform-url="/instances/{{ plan_instance_id }}/terraform/plan">Plan again</button>
+    <button class="button primary terraform-apply-request">Apply</button>
+  </div>
+  <div class="apply-confirmation" hidden>
+    <p class="muted">Confirm apply of this saved plan?</p>
+    <button class="button primary terraform-confirm-apply" data-plan-url="/instances/{{ plan_instance_id }}/terraform/plan/approve" data-apply-url="/instances/{{ plan_instance_id }}/terraform/apply">✓ Confirm apply</button>
+    <button class="button secondary terraform-action" data-terraform-url="/instances/{{ plan_instance_id }}/terraform/plan/abort">○ Abort</button>
+  </div>
   {% else %}
   <p><strong>Plan approved.</strong></p>
-  <button class="button primary" hx-post="/instances/{{ plan_instance_id }}/terraform/write" hx-target="#terraform-diff" hx-swap="innerHTML">Update main.tf (create backup)</button>
+  <button class="button primary terraform-action" data-terraform-url="/instances/{{ plan_instance_id }}/terraform/apply">Apply approved Terraform plan</button>
   {% if terraform_apply_enabled %}
   <button class="button primary" hx-post="/instances/{{ plan_instance_id }}/terraform/apply" hx-target="#terraform-diff" hx-swap="innerHTML">Apply approved Terraform plan</button>
   <p class="muted" style="margin-top:8px">This applies only the saved plan after both approvals.</p>
