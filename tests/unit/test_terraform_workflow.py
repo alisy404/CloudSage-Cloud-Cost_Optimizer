@@ -10,6 +10,17 @@ from app.terraform.workflow import (
 )
 
 
+def test_noop_resources_do_not_count_as_unrelated_changes() -> None:
+    summary = PlanSummary(
+        add=0,
+        change=1,
+        destroy=0,
+        resource_addresses=("aws_instance.api_server",),
+    )
+
+    validate_plan(summary, "aws_instance.api_server")
+
+
 def test_valid_plan_has_only_intended_change() -> None:
     validate_plan(PlanSummary(0, 1, 0, ("aws_instance.api_server",)), "aws_instance.api_server")
 

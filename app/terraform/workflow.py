@@ -41,8 +41,16 @@ def create_saved_plan(terraform_dir: Path, plan_path: Path, intended_address: st
     try:
         payload = json.loads(show.stdout)
         changes = payload.get("resource_changes", [])
-        addresses = tuple(item.get("address", "") for item in changes if item.get("address"))
-        actions = [action for item in changes for action in item.get("change", {}).get("actions", [])]
+        # Terraform includes unchanged resources in resource_changes with a
+        # ["no-op"] action. They are not impact and must not be treated as
+        # unrelated changes by the safety gate.
+        changed = [
+            item
+            for item in changes
+            if item.get("change", {}).get("actions", []) != ["no-op"]
+        ]
+        addresses = tuple(item.get("address", "") for item in changed if item.get("address"))
+        actions = [action for item in changed for action in item.get("change", {}).get("actions", [])]
     except (TypeError, ValueError, json.JSONDecodeError) as exc:
         raise TerraformCommandError("Terraform plan JSON was invalid") from exc
     summary = PlanSummary(

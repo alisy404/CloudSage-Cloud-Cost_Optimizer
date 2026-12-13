@@ -139,6 +139,13 @@
       const html = await response.text();
       if (!response.ok) throw new Error(`Terraform request failed (${response.status})`);
       target.innerHTML = html;
+      if (html.includes("Terraform workflow blocked")) {
+        button.disabled = false;
+        button.textContent = "Plan this change";
+      } else if (button.dataset.terraformUrl.endsWith("/plan")) {
+        button.disabled = true;
+        button.textContent = "Planned";
+      }
       bindTerraformActions();
     } catch (error) {
       button.disabled = false;
