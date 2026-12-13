@@ -40,6 +40,14 @@ def test_ec2_service_page_lists_fake_instances() -> None:
     assert "worker-server" in response.text
 
 
+def test_s3_service_page_shows_empty_state_without_seeded_buckets() -> None:
+    response = client.get("/services/s3")
+
+    assert response.status_code == 200
+    assert "There are no running resources currently." in response.text
+    assert "cloudsage-logs" not in response.text
+
+
 def test_instance_detail() -> None:
     response = client.get("/instances/i-0123456789abcdef0")
 
