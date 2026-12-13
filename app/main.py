@@ -171,19 +171,10 @@ def _enrich_instances_with_pricing(instances: list) -> list[dict]:
 
 @app.get("/", response_class=HTMLResponse)
 def dashboard(request: Request) -> HTMLResponse:
-    client = _get_ec2_client()
-    try:
-        instances = client.list_instances()
-    except RuntimeError as exc:
-        return templates.TemplateResponse(
-            request=request,
-            name="index.html",
-            context={**_base_context(), "instances": [], "error": str(exc)},
-        )
     return templates.TemplateResponse(
         request=request,
         name="index.html",
-        context={**_base_context(), "instances": _enrich_instances_with_pricing(instances), "services": [
+        context={**_base_context(), "services": [
             {"key": "ec2", "name": "EC2", "description": "Compute instances and rightsizing", "status": "Ready"},
             {"key": "s3", "name": "S3", "description": "Buckets, lifecycle, and storage waste", "status": "New"},
             {"key": "ebs", "name": "EBS", "description": "Volumes and snapshots", "status": "Planned"},
@@ -196,7 +187,11 @@ def dashboard(request: Request) -> HTMLResponse:
 @app.get("/services/{service}", response_class=HTMLResponse)
 def service_dashboard(request: Request, service: str) -> HTMLResponse:
     if service == "ec2":
-        return dashboard(request)
+        try:
+            instances = _get_ec2_client().list_instances()
+        except RuntimeError as exc:
+            return templates.TemplateResponse(request=request, name="ec2.html", context={**_base_context(), "instances": [], "error": str(exc)})
+        return templates.TemplateResponse(request=request, name="ec2.html", context={**_base_context(), "instances": _enrich_instances_with_pricing(instances)})
     if service != "s3":
         raise HTTPException(status_code=404, detail="Service optimizer is not available yet")
     try:

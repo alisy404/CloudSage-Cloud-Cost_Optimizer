@@ -6,12 +6,9 @@
 <section class="hero">
   <div>
     <p class="eyebrow">AWS infrastructure intelligence</p>
-    <h1>Choose a service</h1>
-    <p class="muted">
-      {% if settings_aws_mode %}Real AWS data · {{ settings_region }}{% else %}Development mode · fake data{% endif %}
-    </p>
+    <h1>CloudSage AI-powered cost optimizer</h1>
+    <p class="muted">Choose an AWS resource to inspect and optimize.</p>
   </div>
-  <a class="button secondary" href="/services/ec2">Open EC2 dashboard</a>
 </section>
 
 <section class="service-grid">
@@ -22,23 +19,6 @@
     {% if service.status != 'Planned' %}<span class="service-arrow">→</span>{% endif %}
   </a>
   {% endfor %}
-</section>
-
-{% if error %}
-<div class="alert-error"><strong>AWS error:</strong> {{ error }}</div>
-{% endif %}
-
-<section class="panel">
-  <div class="panel-heading">
-    <div>
-      <h2>EC2 resources</h2>
-      <p class="muted">Quick access to your compute resources.</p>
-    </div>
-    <span class="badge">{{ instances|length }} resources</span>
-  </div>
-  <div id="instance-list">
-    {% include "partials/instance_list.html" %}
-  </div>
 </section>
 {% endblock %}
 

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block title %}S3 dashboard · CloudSage{% endblock %}
 {% block content %}
-<p><a class="back-link" href="/">← Services</a></p>
-<section class="hero"><div><p class="eyebrow">Storage optimizer</p><h1>S3 buckets</h1><p class="muted">Review lifecycle, access, encryption, and storage governance.</p></div><span class="badge">{{ buckets|length }} buckets</span></section>
+<p><a class="back-link" href="/">← Resources</a></p>
+<section class="hero"><div><p class="eyebrow">Storage resource</p><h1>S3 buckets</h1><p class="muted">Select a bucket to open its full analysis.</p></div><span class="badge">{{ buckets|length }} buckets</span></section>
 {% if error %}<div class="alert-error"><strong>AWS error:</strong> {{ error }}</div>{% endif %}
-<section class="panel"><div class="table-wrap"><table><thead><tr><th>Bucket</th><th>Region</th><th>Created</th><th>Versioning</th><th>Lifecycle</th><th>Encryption</th><th></th></tr></thead><tbody>
-{% for bucket in buckets %}<tr><td><strong>{{ bucket.name }}</strong></td><td>{{ bucket.region }}</td><td>{{ bucket.creation_date.strftime('%Y-%m-%d') if bucket.creation_date else '—' }}</td><td>{{ bucket.versioning }}</td><td>{{ bucket.lifecycle_rules }} rule(s)</td><td>{{ bucket.encryption }}</td><td><a class="button small" href="/s3/buckets/{{ bucket.name }}">Inspect</a></td></tr>{% else %}<tr><td colspan="7" class="muted" style="text-align:center;padding:32px">No S3 buckets found.</td></tr>{% endfor %}
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>Bucket</th><th>Region</th><th>Created</th><th>State</th><th></th></tr></thead><tbody>
+{% for bucket in buckets %}<tr><td><strong>{{ bucket.name }}</strong></td><td>{{ bucket.region }}</td><td>{{ bucket.creation_date.strftime('%Y-%m-%d') if bucket.creation_date else '—' }}</td><td><span class="status running">Available</span></td><td><a class="button small" href="/s3/buckets/{{ bucket.name }}">View</a></td></tr>{% else %}<tr><td colspan="5" class="muted" style="text-align:center;padding:32px">No S3 buckets found.</td></tr>{% endfor %}
 </tbody></table></div></section>
 {% endblock %}

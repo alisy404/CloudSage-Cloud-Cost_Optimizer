@@ -22,8 +22,18 @@ def _force_fake_mode(monkeypatch: pytest.MonkeyPatch) -> None:
 client = TestClient(app)
 
 
-def test_dashboard_lists_fake_instances() -> None:
+def test_homepage_lists_services_without_resource_details() -> None:
     response = client.get("/")
+
+    assert response.status_code == 200
+    assert "CloudSage AI-powered cost optimizer" in response.text
+    assert "EC2" in response.text
+    assert "S3" in response.text
+    assert "api-server" not in response.text
+
+
+def test_ec2_service_page_lists_fake_instances() -> None:
+    response = client.get("/services/ec2")
 
     assert response.status_code == 200
     assert "api-server" in response.text
@@ -68,8 +78,8 @@ def test_instance_detail_shows_analysis_result() -> None:
     assert "Fact checks &amp; safety gates" in response.text or "Fact checks & safety gates" in response.text
 
 
-def test_dashboard_shows_estimated_spend() -> None:
-    response = client.get("/")
+def test_ec2_service_page_shows_estimated_spend() -> None:
+    response = client.get("/services/ec2")
 
     assert response.status_code == 200
     assert "Est. Monthly Spend" in response.text
