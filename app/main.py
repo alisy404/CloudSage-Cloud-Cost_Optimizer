@@ -23,6 +23,7 @@ from app.aws.cloudwatch import (
 )
 from app.aws.ec2 import BotoEC2Adapter, EC2Client, FakeEC2Adapter
 from app.aws.pricing import get_instance_pricing
+from app.aws.s3 import BotoS3Adapter, FakeS3Adapter, S3Client
 from app.config import settings
 from app.terraform.diff import (
     TerraformDiffError,
@@ -103,6 +104,10 @@ def _get_cloudwatch_client() -> CloudWatchClient:
     return FakeCloudWatchAdapter()
 
 
+def _get_s3_client() -> S3Client:
+    return BotoS3Adapter(region=settings.aws_region) if settings.aws_mode else FakeS3Adapter()
+
+
 def _get_llm_provider() -> LLMProvider:
     """Use the configured single provider, or the offline provider locally."""
     if settings.llm_provider and settings.llm_provider.lower() != "fake":
@@ -178,8 +183,45 @@ def dashboard(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
         request=request,
         name="index.html",
-        context={**_base_context(), "instances": _enrich_instances_with_pricing(instances)},
+        context={**_base_context(), "instances": _enrich_instances_with_pricing(instances), "services": [
+            {"key": "ec2", "name": "EC2", "description": "Compute instances and rightsizing", "status": "Ready"},
+            {"key": "s3", "name": "S3", "description": "Buckets, lifecycle, and storage waste", "status": "New"},
+            {"key": "ebs", "name": "EBS", "description": "Volumes and snapshots", "status": "Planned"},
+            {"key": "eip", "name": "Elastic IP", "description": "Unassociated address waste", "status": "Planned"},
+            {"key": "rds", "name": "RDS", "description": "Database utilization and sizing", "status": "Planned"},
+        ]},
     )
+
+
+@app.get("/services/{service}", response_class=HTMLResponse)
+def service_dashboard(request: Request, service: str) -> HTMLResponse:
+    if service == "ec2":
+        return dashboard(request)
+    if service != "s3":
+        raise HTTPException(status_code=404, detail="Service optimizer is not available yet")
+    try:
+        buckets = _get_s3_client().list_buckets()
+    except RuntimeError as exc:
+        return templates.TemplateResponse(request=request, name="s3.html", context={**_base_context(), "buckets": [], "error": str(exc)})
+    return templates.TemplateResponse(request=request, name="s3.html", context={**_base_context(), "buckets": buckets})
+
+
+@app.get("/s3/buckets/{bucket_name}", response_class=HTMLResponse)
+def s3_bucket_detail(request: Request, bucket_name: str) -> HTMLResponse:
+    if not re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]", bucket_name):
+        raise HTTPException(status_code=400, detail="Invalid S3 bucket name")
+    try:
+        bucket = _get_s3_client().get_bucket(bucket_name)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    if bucket is None:
+        raise HTTPException(status_code=404, detail="S3 bucket not found")
+    facts = [
+        {"label": "Lifecycle policy", "observed": f"{bucket.lifecycle_rules} rule(s)", "passed": bucket.lifecycle_rules > 0, "note": "Add lifecycle rules for retention and storage-class transitions."},
+        {"label": "Public access", "observed": "Blocked" if bucket.public_access_blocked else "Review required", "passed": bucket.public_access_blocked is True, "note": "Confirm public access is intentional."},
+        {"label": "Encryption", "observed": bucket.encryption, "passed": bucket.encryption != "unknown", "note": "Configure default encryption if not confirmed."},
+    ]
+    return templates.TemplateResponse(request=request, name="s3_bucket.html", context={**_base_context(), "bucket": bucket, "facts": facts})
 
 
 @app.get("/instances", response_class=HTMLResponse)

@@ -16,6 +16,20 @@ class EC2Instance(BaseModel):
     tags: dict[str, str] = {}
 
 
+class S3Bucket(BaseModel):
+    """Normalized representation of an S3 bucket."""
+
+    name: str
+    region: str
+    creation_date: datetime | None = None
+    versioning: str = "unknown"
+    lifecycle_rules: int = 0
+    public_access_blocked: bool | None = None
+    encryption: str = "unknown"
+    object_count: int | None = None
+    size_bytes: int | None = None
+
+
 # ---------------------------------------------------------------------------
 # CloudWatch metric models
 # ---------------------------------------------------------------------------

@@ -6,14 +6,22 @@
 <section class="hero">
   <div>
     <p class="eyebrow">AWS infrastructure intelligence</p>
-    <h1>EC2 dashboard</h1>
+    <h1>Choose a service</h1>
     <p class="muted">
       {% if settings_aws_mode %}Real AWS data · {{ settings_region }}{% else %}Development mode · fake data{% endif %}
     </p>
   </div>
-  <button class="button secondary" hx-get="/instances" hx-target="#instance-list" hx-swap="innerHTML">
-    Refresh instances
-  </button>
+  <a class="button secondary" href="/services/ec2">Open EC2 dashboard</a>
+</section>
+
+<section class="service-grid">
+  {% for service in services %}
+  <a class="service-card {% if service.status == 'Planned' %}service-disabled{% endif %}" href="{% if service.status != 'Planned' %}/services/{{ service.key }}{% else %}#{% endif %}">
+    <span class="service-icon">{{ service.name[:1] }}</span>
+    <div><p class="eyebrow">{{ service.status }}</p><h2>{{ service.name }}</h2><p class="muted">{{ service.description }}</p></div>
+    {% if service.status != 'Planned' %}<span class="service-arrow">→</span>{% endif %}
+  </a>
+  {% endfor %}
 </section>
 
 {% if error %}
@@ -23,8 +31,8 @@
 <section class="panel">
   <div class="panel-heading">
     <div>
-      <h2>Instances</h2>
-      <p class="muted">Select an instance to inspect its configuration.</p>
+      <h2>EC2 resources</h2>
+      <p class="muted">Quick access to your compute resources.</p>
     </div>
     <span class="badge">{{ instances|length }} resources</span>
   </div>

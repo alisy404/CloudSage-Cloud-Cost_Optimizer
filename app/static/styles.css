@@ -96,6 +96,15 @@ code { color: #b9d9ff; font-family: ui-monospace, monospace; font-size: .9em; }
 .apply-confirmation { background: #fff8e8; border: 1px solid #f1d48d; border-radius: 10px; margin-top: 14px; padding: 14px; }
 .apply-confirmation .button { margin-right: 8px; }
 .terraform-output { background: #111827; border: 1px solid #334a70; border-radius: 10px; color: #dbe8ff; max-height: 190px; overflow: auto; padding: 16px; white-space: pre-wrap; }
+.service-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 0 0 32px; }
+.service-card { align-items: flex-start; background: linear-gradient(145deg, rgba(255, 232, 244, .82), rgba(231, 241, 255, .9)); border: 1px solid rgba(143, 157, 196, .25); border-radius: 18px; box-shadow: 0 12px 30px rgba(96, 113, 163, .1); color: var(--ink); display: flex; gap: 14px; min-height: 150px; padding: 22px; position: relative; text-decoration: none; transition: transform .18s ease, box-shadow .18s ease; }
+.service-card:hover { box-shadow: 0 18px 38px rgba(96, 113, 163, .18); transform: translateY(-3px); }
+.service-card h2 { margin: 2px 0 7px; }
+.service-card p { margin: 0; }
+.service-icon { align-items: center; background: linear-gradient(135deg, #eb77a7, #78a3f1); border-radius: 12px; color: white; display: flex; flex: 0 0 38px; font-weight: 850; height: 38px; justify-content: center; }
+.service-arrow { bottom: 18px; color: #5d7dcc; font-size: 1.4rem; position: absolute; right: 20px; }
+.service-disabled { cursor: default; filter: saturate(.45); opacity: .7; }
+.service-disabled:hover { box-shadow: 0 12px 30px rgba(96, 113, 163, .1); transform: none; }
 @keyframes caret { 50% { opacity: 0; } }
 
 .recommendation-card h3,
