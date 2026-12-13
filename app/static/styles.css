@@ -96,15 +96,38 @@ code { color: #b9d9ff; font-family: ui-monospace, monospace; font-size: .9em; }
 .apply-confirmation { background: #fff8e8; border: 1px solid #f1d48d; border-radius: 10px; margin-top: 14px; padding: 14px; }
 .apply-confirmation .button { margin-right: 8px; }
 .terraform-output { background: #111827; border: 1px solid #334a70; border-radius: 10px; color: #dbe8ff; max-height: 190px; overflow: auto; padding: 16px; white-space: pre-wrap; }
-.service-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 0 0 32px; }
-.service-card { align-items: flex-start; background: linear-gradient(145deg, rgba(255, 232, 244, .82), rgba(231, 241, 255, .9)); border: 1px solid rgba(143, 157, 196, .25); border-radius: 18px; box-shadow: 0 12px 30px rgba(96, 113, 163, .1); color: var(--ink); display: flex; gap: 14px; min-height: 150px; padding: 22px; position: relative; text-decoration: none; transition: transform .18s ease, box-shadow .18s ease; }
-.service-card:hover { box-shadow: 0 18px 38px rgba(96, 113, 163, .18); transform: translateY(-3px); }
-.service-card h2 { margin: 2px 0 7px; }
-.service-card p { margin: 0; }
+.service-panel { overflow: hidden; }
+.service-panel-heading { align-items: center; display: flex; justify-content: space-between; padding: 28px 30px 20px; }
+.service-panel-heading h2 { margin: 3px 0 0; }
+.service-table { border-top: 1px solid var(--line); }
+.service-table-header, .service-row { align-items: center; display: grid; gap: 24px; grid-template-columns: minmax(190px, 1.1fr) minmax(250px, 1.8fr) minmax(110px, .65fr) minmax(170px, .9fr); }
+.service-table-header { background: linear-gradient(90deg, #aebbd8, #9faed0); color: #fff; font-size: .78rem; font-weight: 800; letter-spacing: .09em; padding: 15px 30px; }
+.service-row { border-bottom: 1px solid var(--line); color: var(--ink); min-height: 94px; padding: 16px 30px; text-decoration: none; transition: background .18s ease; }
+.service-row:nth-child(odd) { background: #f7f8fb; }
+.service-row:nth-child(even) { background: #fff; }
+.service-row:last-child { border-bottom: 0; }
+.service-row:hover { background: linear-gradient(90deg, rgba(255, 226, 241, .62), rgba(226, 239, 255, .62)); }
+.service-identity { align-items: center; display: flex; gap: 14px; }
+.service-identity strong { font-size: 1.35rem; letter-spacing: -.02em; }
+.service-description { color: var(--muted-ink); font-size: .98rem; }
+.service-action { color: var(--muted-ink); font-size: .9rem; }
+.service-action b { color: var(--accent); font-size: 1.15rem; margin-left: 6px; }
 .service-icon { align-items: center; background: linear-gradient(135deg, #eb77a7, #78a3f1); border-radius: 12px; color: white; display: flex; flex: 0 0 38px; font-weight: 850; height: 38px; justify-content: center; }
-.service-arrow { bottom: 18px; color: #5d7dcc; font-size: 1.4rem; position: absolute; right: 20px; }
+.service-status { border-radius: 999px; color: #64748b; font-size: .76rem; font-weight: 800; justify-self: start; padding: 7px 11px; text-transform: uppercase; }
+.service-status.ready { background: #e4f8ef; color: #27805d; }
+.service-status.new { background: #eeeaff; color: #6b5ab0; }
+.service-action { color: #5277c1; font-size: .88rem; font-weight: 750; justify-self: end; }
+.service-action b { font-size: 1.1rem; margin-left: 8px; }
 .service-disabled { cursor: default; filter: saturate(.45); opacity: .7; }
-.service-disabled:hover { box-shadow: 0 12px 30px rgba(96, 113, 163, .1); transform: none; }
+.service-disabled:hover { background: transparent; }
+@media (max-width: 760px) {
+  .service-panel-heading { align-items: flex-start; flex-direction: column; gap: 8px; padding: 22px; }
+  .service-table { overflow-x: auto; }
+  .service-table-header, .service-row { gap: 16px; grid-template-columns: 170px 250px 100px 160px; min-width: 720px; padding-left: 22px; padding-right: 22px; }
+  .service-table-header { padding-bottom: 13px; padding-top: 13px; }
+  .service-row { min-height: 88px; }
+  .service-identity { grid-column: 1; grid-row: 1; }
+}
 @keyframes caret { 50% { opacity: 0; } }
 
 .recommendation-card h3,

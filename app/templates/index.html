@@ -11,14 +11,27 @@
   </div>
 </section>
 
-<section class="service-grid">
-  {% for service in services %}
-  <a class="service-card {% if service.status == 'Planned' %}service-disabled{% endif %}" href="{% if service.status != 'Planned' %}/services/{{ service.key }}{% else %}#{% endif %}">
-    <span class="service-icon">{{ service.name[:1] }}</span>
-    <div><p class="eyebrow">{{ service.status }}</p><h2>{{ service.name }}</h2><p class="muted">{{ service.description }}</p></div>
-    {% if service.status != 'Planned' %}<span class="service-arrow">→</span>{% endif %}
-  </a>
-  {% endfor %}
+<section class="service-panel panel">
+  <div class="service-panel-heading">
+    <div><p class="eyebrow">Resource catalog</p><h2>Choose what you want to optimize</h2></div>
+    <span class="muted">{{ services|length }} resource types</span>
+  </div>
+  <div class="service-table" role="list">
+    <div class="service-table-header" aria-hidden="true">
+      <span>RESOURCE</span>
+      <span>DESCRIPTION</span>
+      <span>STATUS</span>
+      <span>ACTION</span>
+    </div>
+    {% for service in services %}
+    <a class="service-row {% if service.status == 'Planned' %}service-disabled{% endif %}" href="{% if service.status != 'Planned' %}/services/{{ service.key }}{% else %}#{% endif %}" role="listitem">
+      <span class="service-identity"><span class="service-icon">{{ service.name[:1] }}</span><strong>{{ service.name }}</strong></span>
+      <span class="service-description">{{ service.description }}</span>
+      <span class="service-status {% if service.status == 'Ready' %}ready{% elif service.status == 'New' %}new{% endif %}">{{ service.status }}</span>
+      <span class="service-action">{% if service.status != 'Planned' %}Open resource list <b>→</b>{% else %}Coming soon{% endif %}</span>
+    </a>
+    {% endfor %}
+  </div>
 </section>
 {% endblock %}
 
