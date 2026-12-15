@@ -5,5 +5,31 @@
 <section class="hero compact"><div><p class="eyebrow">S3 bucket</p><h1>{{ bucket.name }}</h1><p class="muted">{{ bucket.region }}</p></div><span class="status running">Available</span></section>
 <section class="details-grid" style="margin-bottom:32px"><div class="detail-card"><span>Region</span><strong>{{ bucket.region }}</strong></div><div class="detail-card"><span>Versioning</span><strong>{{ bucket.versioning }}</strong></div><div class="detail-card"><span>Lifecycle rules</span><strong>{{ bucket.lifecycle_rules }}</strong></div><div class="detail-card"><span>Encryption</span><strong>{{ bucket.encryption }}</strong></div></section>
 <section class="panel"><div class="panel-heading"><div><h2>S3 governance analysis</h2><p class="muted">Deterministic checks before the S3 AI optimizer is invoked.</p></div><span class="badge">{{ facts|selectattr('passed', 'equalto', false)|list|length }} review item(s)</span></div><div class="table-wrap"><table><thead><tr><th>Check</th><th>Observed</th><th>Result</th><th>Guidance</th></tr></thead><tbody>{% for fact in facts %}<tr><td><strong>{{ fact.label }}</strong></td><td>{{ fact.observed }}</td><td>{% if fact.passed %}<span class="status running">Pass</span>{% else %}<span class="status stopped">Review</span>{% endif %}</td><td class="muted">{{ fact.note }}</td></tr>{% endfor %}</tbody></table></div></section>
-<section class="panel" style="margin-top:32px"><div class="panel-heading"><div><h2>S3 AI optimizer</h2><p class="muted">Next slice: bounded S3 evidence, lifecycle recommendation, approval, and Terraform diff.</p></div><span class="badge">Coming next</span></div><p class="muted" style="padding:0 24px 24px">No S3 changes are made from this page yet.</p></section>
+<section class="panel" style="margin-top:32px">
+  <div class="panel-heading">
+    <div><p class="eyebrow">Deterministic S3 analysis</p><h2>Governance recommendation</h2><p class="muted">CloudSage explains the observed bucket evidence before any change is considered.</p></div>
+    <span class="status {% if analysis.decision == 'recommend' %}running{% else %}stopped{% endif %}">{{ analysis.decision|replace('_', ' ')|title }}</span>
+  </div>
+  <div class="details-grid" style="padding:0 24px 24px">
+    <div class="detail-card"><span>Risk</span><strong>{{ analysis.risk|title }}</strong></div>
+    <div class="detail-card"><span>Confidence</span><strong>{{ analysis.confidence }}%</strong></div>
+    <div class="detail-card"><span>Recommended area</span><strong>{{ analysis.proposed_change or 'No immediate gap' }}</strong></div>
+  </div>
+  <div class="ai-textpad" style="margin:0 24px 24px" aria-label="S3 analysis">
+    <div class="textpad-label">What CloudSage found</div>
+    <p data-typewriter><strong>Resource:</strong> S3 bucket <code>{{ analysis.bucket_name }}</code>.</p>
+    {% for item in analysis.reasoning %}<p data-typewriter>{{ item }}</p>{% endfor %}
+    {% if analysis.proposed_change %}<p data-typewriter><strong>Proposed change:</strong> review <code>{{ analysis.proposed_change }}</code> from <code>{{ analysis.current_value }}</code> to <code>{{ analysis.proposed_value }}</code>. This is a proposal only; no AWS resource or file has been changed.</p>{% endif %}
+    <div class="textpad-label textpad-sublabel">Required validation</div>
+    {% for item in analysis.required_validation %}<p data-typewriter><strong>Before changing anything:</strong> {{ item }}</p>{% endfor %}
+  </div>
+  <div class="workflow-codepad" style="margin:0 24px 24px" aria-label="Proposed S3 change">
+    <p class="textpad-label">Review-only proposed change</p>
+    {% if analysis.proposed_change %}
+    <p class="diff-line diff-remove">- {{ analysis.proposed_change }} = "{{ analysis.current_value }}"</p>
+    <p class="diff-line diff-add">+ {{ analysis.proposed_change }} = "{{ analysis.proposed_value }}"</p>
+    {% else %}<p>No configuration change is proposed from the current evidence.</p>{% endif %}
+    <p class="muted">S3 approval, Terraform mapping, plan, and apply will be added after this evidence slice is verified.</p>
+  </div>
+</section>
 {% endblock %}

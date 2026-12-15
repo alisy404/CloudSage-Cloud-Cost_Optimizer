@@ -15,6 +15,7 @@ from app.ai.provider import (
 )
 from app.ai.service import analyze_optimization
 from app.analysis.candidate import evaluate as evaluate_candidate
+from app.analysis.s3 import analyze_bucket
 from app.analysis.savings import calculate_savings
 from app.aws.cloudwatch import (
     BotoCloudWatchAdapter,
@@ -216,7 +217,12 @@ def s3_bucket_detail(request: Request, bucket_name: str) -> HTMLResponse:
         {"label": "Public access", "observed": "Blocked" if bucket.public_access_blocked else "Review required", "passed": bucket.public_access_blocked is True, "note": "Confirm public access is intentional."},
         {"label": "Encryption", "observed": bucket.encryption, "passed": bucket.encryption != "unknown", "note": "Configure default encryption if not confirmed."},
     ]
-    return templates.TemplateResponse(request=request, name="s3_bucket.html", context={**_base_context(), "bucket": bucket, "facts": facts})
+    analysis = analyze_bucket(bucket)
+    return templates.TemplateResponse(
+        request=request,
+        name="s3_bucket.html",
+        context={**_base_context(), "bucket": bucket, "facts": facts, "analysis": analysis},
+    )
 
 
 @app.get("/instances", response_class=HTMLResponse)
