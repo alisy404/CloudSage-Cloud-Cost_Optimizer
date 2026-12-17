@@ -29,7 +29,8 @@
     <p class="diff-line diff-remove">- {{ analysis.proposed_change }} = "{{ analysis.current_value }}"</p>
     <p class="diff-line diff-add">+ {{ analysis.proposed_change }} = "{{ analysis.proposed_value }}"</p>
     {% else %}<p>No configuration change is proposed from the current evidence.</p>{% endif %}
-    <p class="muted">S3 approval, Terraform mapping, plan, and apply will be added after this evidence slice is verified.</p>
+    <p class="muted">The AI provider will explain this evidence; approval is required before any local workflow begins.</p>
   </div>
+  <div style="padding:0 24px 24px"><button id="analyze-button" class="button primary" data-analyze-url="/s3/buckets/{{ bucket.name }}/analyze">Analyze with AI</button><span id="analyze-loading" class="htmx-indicator">Analyzing…</span><div id="recommendation-result" style="margin-top:18px"></div></div>
 </section>
 {% endblock %}

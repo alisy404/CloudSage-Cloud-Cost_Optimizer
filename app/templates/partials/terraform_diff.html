@@ -7,7 +7,7 @@
   <h4>Review-only Terraform diff</h4>
   <p class="muted">{{ terraform_diff.resource_address }} · no files changed · no apply executed</p>
   <pre style="overflow:auto;padding:16px;background:#0c1322;border-radius:8px"><code>{{ terraform_diff.unified_diff }}</code></pre>
-  <button class="button secondary terraform-action" data-terraform-url="/instances/{{ terraform_diff.instance_id }}/terraform/plan">Plan this change</button>
+  <button class="button secondary terraform-action" data-terraform-url="{{ terraform_url_prefix|default('/instances/' ~ terraform_diff.instance_id ~ '/terraform') }}/plan">Plan this change</button>
 </div>
 {% elif terraform_plan %}
 <div class="recommendation-card">

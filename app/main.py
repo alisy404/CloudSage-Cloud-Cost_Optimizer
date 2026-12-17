@@ -13,7 +13,7 @@ from app.ai.provider import (
     LLMProviderError,
     OpenAICompatibleProvider,
 )
-from app.ai.service import analyze_optimization
+from app.ai.service import analyze_optimization, analyze_s3_optimization
 from app.analysis.candidate import evaluate as evaluate_candidate
 from app.analysis.s3 import analyze_bucket
 from app.analysis.savings import calculate_savings
@@ -29,6 +29,7 @@ from app.config import settings
 from app.terraform.diff import (
     TerraformDiffError,
     generate_instance_type_diff,
+    generate_s3_setting_diff,
     update_instance_type_file,
 )
 from app.terraform.discovery import TerraformDiscoveryError, discover_ec2_resources
@@ -52,6 +53,8 @@ app.mount(
 # persistence stage; one current recommendation is retained per EC2 instance.
 _recommendations: dict[str, dict] = {}
 _plans: dict[str, dict] = {}
+_s3_recommendations: dict[str, dict] = {}
+_s3_plans: dict[str, dict] = {}
 
 # Demo fallback mapping; real resources are resolved from local Terraform state.
 _terraform_mappings = {
@@ -223,6 +226,108 @@ def s3_bucket_detail(request: Request, bucket_name: str) -> HTMLResponse:
         name="s3_bucket.html",
         context={**_base_context(), "bucket": bucket, "facts": facts, "analysis": analysis},
     )
+
+
+def _s3_bucket_or_404(bucket_name: str):
+    bucket = _get_s3_client().get_bucket(bucket_name)
+    if bucket is None:
+        raise HTTPException(status_code=404, detail="S3 bucket not found")
+    return bucket
+
+
+@app.post("/s3/buckets/{bucket_name}/analyze", response_class=HTMLResponse)
+def analyze_s3_bucket(request: Request, bucket_name: str) -> HTMLResponse:
+    bucket = _s3_bucket_or_404(bucket_name)
+    analysis = analyze_bucket(bucket)
+    provider_error = None
+    provider = _get_llm_provider()
+    try:
+        _, recommendation = analyze_s3_optimization(bucket, analysis, provider=provider)
+    except LLMProviderError as exc:
+        provider_error = str(exc)
+        _, recommendation = analyze_s3_optimization(bucket, analysis, provider=FakeLLMProvider())
+    record = _s3_recommendations.get(bucket_name)
+    if not record or record["version"] != recommendation.model_dump_json():
+        record = {"recommendation": recommendation.model_dump(), "status": "pending", "actor": None, "version": recommendation.model_dump_json()}
+        _s3_recommendations[bucket_name] = record
+    return templates.TemplateResponse(request=request, name="partials/s3_recommendation.html", context={"bucket": bucket, "recommendation": record["recommendation"], "provider_name": provider.provider_name, "provider_error": provider_error, "workflow_status": record["status"], "bucket_name": bucket_name})
+
+
+def _update_s3_recommendation(request: Request, bucket_name: str, status: str) -> HTMLResponse:
+    record = _s3_recommendations.get(bucket_name)
+    if not record:
+        raise HTTPException(status_code=404, detail="Analyze the S3 bucket first")
+    record["status"] = status
+    record["actor"] = request.headers.get("X-User", "local-user")
+    return templates.TemplateResponse(request=request, name="partials/s3_recommendation.html", context={"recommendation": record["recommendation"], "workflow_status": status, "workflow_actor": record["actor"], "bucket_name": bucket_name})
+
+
+@app.post("/s3/buckets/{bucket_name}/recommendation/{status}", response_class=HTMLResponse)
+def s3_recommendation_decision(request: Request, bucket_name: str, status: str) -> HTMLResponse:
+    if status not in {"approve", "reject"}:
+        raise HTTPException(status_code=400, detail="Invalid S3 recommendation decision")
+    return _update_s3_recommendation(request, bucket_name, "approved" if status == "approve" else "rejected")
+
+
+@app.post("/s3/buckets/{bucket_name}/terraform/diff", response_class=HTMLResponse)
+def s3_terraform_diff(request: Request, bucket_name: str) -> HTMLResponse:
+    record = _s3_recommendations.get(bucket_name)
+    if not record:
+        return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_error": "Analyze and approve the S3 recommendation first"})
+    recommendation = record["recommendation"]
+    resource_address = f"aws_s3_bucket_lifecycle_configuration.{bucket_name.replace('-', '_')}"
+    try:
+        diff = generate_s3_setting_diff(bucket_name=bucket_name, current_value=recommendation["current_configuration"]["value"], proposed_value=recommendation["recommended_configuration"]["value"], resource_address=resource_address, approved=record["status"] == "approved")
+    except TerraformDiffError as exc:
+        return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_error": str(exc)})
+    return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_diff": diff, "terraform_url_prefix": f"/s3/buckets/{bucket_name}/terraform"})
+
+
+@app.post("/s3/buckets/{bucket_name}/terraform/plan", response_class=HTMLResponse)
+def s3_terraform_plan(request: Request, bucket_name: str) -> HTMLResponse:
+    record = _s3_recommendations.get(bucket_name)
+    if not record or record["status"] != "approved":
+        return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_error": "S3 Terraform plan requires recommendation approval"})
+    address = f"aws_s3_bucket_lifecycle_configuration.{bucket_name.replace('-', '_')}"
+    try:
+        if settings.aws_mode:
+            raise TerraformWorkflowError("S3 Terraform mapping is not present in local state; plan was blocked safely")
+        summary = PlanSummary(0, 1, 0, (address,), "Offline S3 plan: 0 to add, 1 to change, 0 to destroy.")
+        _s3_plans[bucket_name] = {"status": "pending", "summary": summary, "path": _terraform_dir / f"cloudsage-s3-{bucket_name}.tfplan"}
+    except TerraformWorkflowError as exc:
+        return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_error": str(exc)})
+    return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_plan": summary, "plan_status": "pending", "plan_instance_id": bucket_name, "terraform_url_prefix": f"/s3/buckets/{bucket_name}/terraform", "terraform_apply_enabled": settings.terraform_apply_enabled})
+
+
+@app.post("/s3/buckets/{bucket_name}/terraform/plan/approve", response_class=HTMLResponse)
+def approve_s3_terraform_plan(request: Request, bucket_name: str) -> HTMLResponse:
+    plan = _s3_plans.get(bucket_name)
+    if not plan:
+        raise HTTPException(status_code=404, detail="S3 Terraform plan not found")
+    plan["status"] = "approved"
+    return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_plan": plan["summary"], "plan_status": "approved", "plan_instance_id": bucket_name, "terraform_url_prefix": f"/s3/buckets/{bucket_name}/terraform", "terraform_apply_enabled": settings.terraform_apply_enabled})
+
+
+@app.post("/s3/buckets/{bucket_name}/terraform/apply", response_class=HTMLResponse)
+def apply_s3_terraform_plan(request: Request, bucket_name: str) -> HTMLResponse:
+    plan = _s3_plans.get(bucket_name)
+    try:
+        if not plan or plan["status"] != "approved":
+            raise TerraformWorkflowError("S3 Terraform apply requires plan approval")
+        require_apply_enabled(settings.terraform_apply_enabled)
+        if settings.aws_mode:
+            raise TerraformWorkflowError("S3 Terraform apply is blocked until an explicit local S3 resource mapping exists")
+        plan["status"] = "applied"
+    except TerraformWorkflowError as exc:
+        return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_error": str(exc)})
+    return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_success": "S3 Terraform plan applied in offline mode."})
+
+
+@app.post("/s3/buckets/{bucket_name}/terraform/plan/abort", response_class=HTMLResponse)
+def abort_s3_terraform_plan(request: Request, bucket_name: str) -> HTMLResponse:
+    if bucket_name in _s3_plans:
+        _s3_plans[bucket_name]["status"] = "aborted"
+    return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_success": "S3 apply aborted. No AWS changes were made."})
 
 
 @app.get("/instances", response_class=HTMLResponse)
