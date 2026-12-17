@@ -37,6 +37,21 @@ class FakeLLMProvider(LLMProvider):
     provider_name = "fake"
 
     def analyze_optimization(self, context: OptimizationContext) -> RecommendationDraft:
+        if context.resource.get("service") == "s3":
+            setting = context.savings.get("proposed_change")
+            target = context.savings.get("proposed_value")
+            return RecommendationDraft(
+                decision=RecommendationDecision.recommend if setting else RecommendationDecision.reject,
+                optimization_type="s3_governance",
+                current_configuration={"bucket_name": context.resource["bucket_name"], "setting": setting or "none", "value": context.savings.get("current_value") or "configured"},
+                recommended_configuration={"bucket_name": context.resource["bucket_name"], "setting": setting or "none", "value": target or "unchanged"},
+                reasoning=["The deterministic S3 governance checks found a review item." if setting else "The deterministic S3 governance checks found no immediate gap."],
+                evidence=[EvidenceItem(source="s3_governance", statement="Recommendation is limited to supplied bucket metadata.")],
+                concerns=["S3 retention and access changes can affect application behavior."] if setting else [],
+                required_validation=["Confirm retention, access, and encryption requirements before applying."],
+                risk=RecommendationRisk.medium if setting else RecommendationRisk.low,
+                confidence=0.80 if setting else 0.90,
+            )
         candidate = context.candidate.get("decision")
         resource = context.resource
         alternative = context.savings.get("recommended_alternative") or {}

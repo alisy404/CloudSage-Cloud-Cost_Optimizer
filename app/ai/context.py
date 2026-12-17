@@ -5,7 +5,14 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
-from app.models import CandidateResult, EC2Instance, InstanceMetrics, SavingsResult
+from app.analysis.s3 import S3Analysis
+from app.models import (
+    CandidateResult,
+    EC2Instance,
+    InstanceMetrics,
+    S3Bucket,
+    SavingsResult,
+)
 
 
 class OptimizationContext(BaseModel):
@@ -62,6 +69,30 @@ def build_context(
                 alternative.model_dump(mode="json")
                 for alternative in savings.alternatives
             ],
+        },
+        generated_at=datetime.now().astimezone(),
+    )
+
+
+def build_s3_context(bucket: S3Bucket, analysis: S3Analysis) -> OptimizationContext:
+    """Build bounded context for an S3 governance recommendation."""
+    return OptimizationContext(
+        resource={
+            "id": bucket.name,
+            "service": "s3",
+            "bucket_name": bucket.name,
+            "region": bucket.region,
+            "versioning": bucket.versioning,
+            "lifecycle_rules": bucket.lifecycle_rules,
+            "public_access_blocked": bucket.public_access_blocked,
+            "encryption": bucket.encryption,
+        },
+        metrics={},
+        candidate={"decision": analysis.decision, "facts": [fact.__dict__ for fact in analysis.facts]},
+        savings={
+            "proposed_change": analysis.proposed_change,
+            "current_value": analysis.current_value,
+            "proposed_value": analysis.proposed_value,
         },
         generated_at=datetime.now().astimezone(),
     )

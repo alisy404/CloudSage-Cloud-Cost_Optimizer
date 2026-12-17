@@ -1,12 +1,42 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from app.terraform.diff import (
     TerraformDiffError,
     generate_instance_type_diff,
+    generate_s3_setting_diff,
     update_instance_type_file,
+    update_s3_setting_file,
 )
+
+
+def test_s3_diff_requires_explicit_s3_mapping() -> None:
+    with pytest.raises(TerraformDiffError, match="S3 Terraform mapping"):
+        generate_s3_setting_diff(
+            bucket_name="bucket",
+            current_value="0 rule(s)",
+            proposed_value="enabled",
+            resource_address="aws_instance.api",
+            approved=True,
+        )
+
+
+def test_s3_setting_file_update_creates_backup(tmp_path: Path) -> None:
+    terraform_file = tmp_path / "main.tf"
+    terraform_file.write_text('resource "aws_s3_bucket_lifecycle_configuration" "bucket" {\n  setting = "absent"\n}\n')
+
+    backup = update_s3_setting_file(
+        terraform_file=terraform_file,
+        resource_name="bucket",
+        current_value="absent",
+        proposed_value="enabled",
+    )
+
+    assert 'setting = "enabled"' in terraform_file.read_text()
+    assert backup.exists()
 
 
 def test_generates_exact_review_diff_for_approved_mapping() -> None:
