@@ -170,7 +170,7 @@ class OpenAICompatibleProvider(LLMProvider):
             raise LLMProviderError(
                 f"LLM provider returned HTTP {exc.response.status_code}: {detail}"
             ) from exc
-        except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError) as exc:
+        except (httpx.HTTPError, AttributeError, KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError) as exc:
             raise LLMProviderError(
                 f"LLM provider response was unavailable or invalid ({type(exc).__name__}: {exc})"
             ) from exc
