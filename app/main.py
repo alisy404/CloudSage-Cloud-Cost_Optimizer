@@ -32,7 +32,11 @@ from app.terraform.diff import (
     generate_s3_setting_diff,
     update_instance_type_file,
 )
-from app.terraform.discovery import TerraformDiscoveryError, discover_ec2_resources
+from app.terraform.discovery import (
+    TerraformDiscoveryError,
+    discover_ec2_resources,
+    discover_s3_resources,
+)
 from app.terraform.workflow import (
     PlanSummary,
     TerraformWorkflowError,
@@ -136,6 +140,13 @@ def _terraform_resource_for(instance_id: str):
     # Keep the offline demo workflow working without a Terraform checkout.
     address = _terraform_mappings.get(instance_id)
     return type("TerraformResourceFallback", (), {"address": address})() if address else None
+
+
+def _terraform_s3_resource_for(bucket_name: str):
+    try:
+        return next((item for item in discover_s3_resources(_terraform_dir) if item.bucket_name == bucket_name), None)
+    except TerraformDiscoveryError:
+        return None
 
 
 # ---------------------------------------------------------------------------
@@ -243,7 +254,7 @@ def analyze_s3_bucket(request: Request, bucket_name: str) -> HTMLResponse:
     provider = _get_llm_provider()
     try:
         _, recommendation = analyze_s3_optimization(bucket, analysis, provider=provider)
-    except LLMProviderError as exc:
+    except (LLMProviderError, ValueError) as exc:
         provider_error = str(exc)
         _, recommendation = analyze_s3_optimization(bucket, analysis, provider=FakeLLMProvider())
     record = _s3_recommendations.get(bucket_name)
@@ -275,7 +286,8 @@ def s3_terraform_diff(request: Request, bucket_name: str) -> HTMLResponse:
     if not record:
         return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_error": "Analyze and approve the S3 recommendation first"})
     recommendation = record["recommendation"]
-    resource_address = f"aws_s3_bucket_lifecycle_configuration.{bucket_name.replace('-', '_')}"
+    resource = _terraform_s3_resource_for(bucket_name)
+    resource_address = resource.address if resource else None
     try:
         diff = generate_s3_setting_diff(bucket_name=bucket_name, current_value=recommendation["current_configuration"]["value"], proposed_value=recommendation["recommended_configuration"]["value"], resource_address=resource_address, approved=record["status"] == "approved")
     except TerraformDiffError as exc:
@@ -288,12 +300,14 @@ def s3_terraform_plan(request: Request, bucket_name: str) -> HTMLResponse:
     record = _s3_recommendations.get(bucket_name)
     if not record or record["status"] != "approved":
         return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_error": "S3 Terraform plan requires recommendation approval"})
-    address = f"aws_s3_bucket_lifecycle_configuration.{bucket_name.replace('-', '_')}"
+    resource = _terraform_s3_resource_for(bucket_name)
+    address = resource.address if resource else None
     try:
-        if settings.aws_mode:
+        if not address:
             raise TerraformWorkflowError("S3 Terraform mapping is not present in local state; plan was blocked safely")
-        summary = PlanSummary(0, 1, 0, (address,), "Offline S3 plan: 0 to add, 1 to change, 0 to destroy.")
-        _s3_plans[bucket_name] = {"status": "pending", "summary": summary, "path": _terraform_dir / f"cloudsage-s3-{bucket_name}.tfplan"}
+        plan_path = _terraform_dir / f"cloudsage-s3-{bucket_name}.tfplan"
+        summary = create_saved_plan(_terraform_dir, plan_path, address) if settings.aws_mode else PlanSummary(0, 1, 0, (address,), "Offline S3 plan: 0 to add, 1 to change, 0 to destroy.")
+        _s3_plans[bucket_name] = {"status": "pending", "summary": summary, "path": plan_path}
     except TerraformWorkflowError as exc:
         return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_error": str(exc)})
     return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_plan": summary, "plan_status": "pending", "plan_instance_id": bucket_name, "terraform_url_prefix": f"/s3/buckets/{bucket_name}/terraform", "terraform_apply_enabled": settings.terraform_apply_enabled})
@@ -316,7 +330,7 @@ def apply_s3_terraform_plan(request: Request, bucket_name: str) -> HTMLResponse:
             raise TerraformWorkflowError("S3 Terraform apply requires plan approval")
         require_apply_enabled(settings.terraform_apply_enabled)
         if settings.aws_mode:
-            raise TerraformWorkflowError("S3 Terraform apply is blocked until an explicit local S3 resource mapping exists")
+            apply_saved_plan(_terraform_dir, plan["path"])
         plan["status"] = "applied"
     except TerraformWorkflowError as exc:
         return templates.TemplateResponse(request=request, name="partials/terraform_diff.html", context={"terraform_error": str(exc)})

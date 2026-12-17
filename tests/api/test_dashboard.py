@@ -61,6 +61,7 @@ def test_s3_workflow_analyze_approve_diff_and_plan(monkeypatch: pytest.MonkeyPat
             return bucket if name == bucket.name else None
 
     monkeypatch.setattr(main_module, "_get_s3_client", lambda: BucketClient())
+    monkeypatch.setattr(main_module, "_terraform_s3_resource_for", lambda _: type("S3Resource", (), {"address": "aws_s3_bucket.demo"})())
     monkeypatch.setattr(settings, "aws_mode", False)
 
     analyzed = client.post("/s3/buckets/demo-bucket/analyze")
@@ -74,7 +75,7 @@ def test_s3_workflow_analyze_approve_diff_and_plan(monkeypatch: pytest.MonkeyPat
 
     diff = client.post("/s3/buckets/demo-bucket/terraform/diff")
     assert diff.status_code == 200
-    assert "aws_s3_bucket_lifecycle_configuration.demo_bucket" in diff.text
+    assert "aws_s3_bucket.demo" in diff.text
 
     planned = client.post("/s3/buckets/demo-bucket/terraform/plan")
     assert planned.status_code == 200
